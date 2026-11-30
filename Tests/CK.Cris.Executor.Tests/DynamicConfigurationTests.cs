@@ -58,6 +58,25 @@ public class DynamicConfigurationTests
         }
     }
 
+    // A singleton that is its own model, without run property (like the "Globalization" singleton): not a service.
+    [ConfigurationSection( "SelfModel" )]
+    [ConfigurationModel]
+    public sealed class SelfModelSingleton
+    {
+        [Compile]
+        public string? Name { get; init; }
+    }
+
+    [Test]
+    public async Task a_section_without_run_property_needs_no_instance_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( FakeHost ), typeof( SelfModelSingleton ), typeof( RunPropertyDirectory ) );
+        await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
+        auto.Services.GetRequiredService<RunPropertyDirectory>().Properties.Select( p => p.Path )
+            .ShouldBe( ["Fake:Options:Day", "Fake:Options:Delay", "Fake:RunnerCount"] );
+    }
+
     static IConfiguration Configuration( params (string Key, string Value)[] values )
     {
         var d = new Dictionary<string, string?>();
@@ -70,7 +89,7 @@ public class DynamicConfigurationTests
     {
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         configuration.FirstBinPath.Types.Add( typeof( FakeHost ), typeof( FakeStore ), typeof( DynamicConfigurationService ), typeof( RunPropertyDirectory ) );
-        // What the App builder writes for a "$LOCK": { "Fake:Options:Delay": "Init" }.
+        // What the App builder writes for a "$LOCK": { "Singletons:Fake:Options:Delay": "Init" } (the path in the host).
         configuration.FirstBinPath.LockedRunValues.Add( "Fake:Options:Delay" );
         var config = Configuration( ("Fake:RunnerCount", "3"), ("Fake:Options:Delay", "00:00:02") );
         await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices( configureServices: services =>

@@ -24,14 +24,19 @@ public sealed class RunPropertyDirectoryImpl : CSCodeGeneratorType
         foreach( var t in group.TypeSet.OrderBy( t => t.CSharpName, StringComparer.Ordinal ) )
         {
             if( ConfigurationRunProperty.GetSection( t.Type ) == null ) continue;
-            if( !typeof( ISingletonAutoService ).IsAssignableFrom( t.Type ) && !typeof( IRealObject ).IsAssignableFrom( t.Type ) )
+            if( !ConfigurationRunProperty.TryCollect( monitor, t.Type, out var p ) )
             {
-                monitor.Error( $"'{t.CSharpName}' declares a configuration section: it must be an App singleton (an ISingletonAutoService or a real object)." );
                 success = false;
                 continue;
             }
-            if( !ConfigurationRunProperty.TryCollect( monitor, t.Type, out var p ) ) success = false;
-            else properties.AddRange( p );
+            // Its run properties are reached through the instance: it must be one of the App.
+            if( p.Count > 0 && !typeof( ISingletonAutoService ).IsAssignableFrom( t.Type ) && !typeof( IRealObject ).IsAssignableFrom( t.Type ) )
+            {
+                monitor.Error( $"'{t.CSharpName}' declares a configuration section with run properties: it must be an App singleton (an ISingletonAutoService or a real object)." );
+                success = false;
+                continue;
+            }
+            properties.AddRange( p );
         }
         if( !success ) return CSCodeGenerationResult.Failed;
         scope.Append( "static readonly global::CK.Cris.DynamicConfiguration.RunProperty[] _properties = new global::CK.Cris.DynamicConfiguration.RunProperty[] {" ).NewLine();
