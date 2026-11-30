@@ -21,7 +21,7 @@ public class DynamicConfigurationTests
     {
         int _runnerCount = 1;
 
-        [ConfigurationLevel( ConfigurationLevel.Run )]
+        [Run]
         public int RunnerCount
         {
             get => _runnerCount;
@@ -32,16 +32,16 @@ public class DynamicConfigurationTests
             }
         }
 
-        [ConfigurationLevel( ConfigurationLevel.Run )]
+        [Run]
         public FakeOptions Options { get; } = new FakeOptions();
     }
 
     public sealed class FakeOptions
     {
-        [ConfigurationLevel( ConfigurationLevel.Run )]
+        [Run]
         public TimeSpan Delay { get; set; }
 
-        [ConfigurationLevel( ConfigurationLevel.Run )]
+        [Run]
         public DayOfWeek Day { get; set; }
     }
 

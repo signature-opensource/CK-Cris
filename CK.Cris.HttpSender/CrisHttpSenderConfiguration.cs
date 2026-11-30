@@ -40,7 +40,6 @@ public sealed class CrisHttpSenderConfiguration : IConfigurationModel
 /// </code>
 /// </summary>
 [PartyFeatureOption( "Retry", TypeActivation.Optional )]
-[Configuration<CrisHttpSenderRetryConfiguration>]
 public sealed class CrisHttpSenderRetryOption : IPartyComponentOption<CrisHttpSenderFeatureDriver>
 {
     /// <summary>

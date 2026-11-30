@@ -5,14 +5,14 @@ The dynamic configuration of an application: the values that its code can change
 ## The run properties
 
 A singleton of the App (an `ISingletonAutoService` or a real object) declares a section of the App's configuration with
-`[ConfigurationSection]`; its properties that its code can change at any time are `[ConfigurationLevel( Run )]` (from
+`[ConfigurationSection]`; its properties that its code can change at any time are `[Run]` (from
 CK.Cris.Executor's `CrisExecutionHost`):
 
 ```csharp
 [ConfigurationSection( "CrisExecutionHost" )]
 public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAutoService
 {
-    [ConfigurationLevel( ConfigurationLevel.Run )]
+    [Run]
     public int ParallelRunnerCount { get => ...; set { Throw.CheckOutOfRangeArgument( value >= 1 && value <= 1000 ); ... } }
 }
 ```

@@ -15,8 +15,7 @@ namespace CK.Cris.HttpSender;
 /// </summary>
 [AlsoRegisterType<ICrisCallResult>]
 [PartyFeature( "CrisHttpSender", TypeActivation.Optional )]
-[Configuration<CrisHttpSenderConfiguration>]
-public sealed class CrisHttpSenderFeatureDriver : ApplicationIdentityFeatureDriver
+public sealed class CrisHttpSenderFeatureDriver : ApplicationIdentityFeatureDriver<CrisHttpSenderConfiguration>
 {
     readonly PocoDirectory _pocoDirectory;
     readonly IPocoFactory<ICrisCallResult> _resultReader;
@@ -99,7 +98,7 @@ public sealed class CrisHttpSenderFeatureDriver : ApplicationIdentityFeatureDriv
     {
         // The remote declares the feature (the caller checks IsAllowedFeature): its model and its options are read.
         {
-            var config = GetModel<CrisHttpSenderConfiguration>( r );
+            var config = GetModel( r );
             if( r.Address is null
                 || !Uri.TryCreate( r.Address, UriKind.Absolute, out var uri )
                 || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) )

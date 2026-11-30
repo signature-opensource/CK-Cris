@@ -5,7 +5,7 @@ using System.Globalization;
 namespace CK.Cris.DynamicConfiguration;
 
 /// <summary>
-/// A property of an App singleton that its code can change while the application runs (a <c>[ConfigurationLevel( Run )]</c>
+/// A property of an App singleton that its code can change while the application runs (a <c>[Run]</c>
 /// property of a type that declares a <c>[ConfigurationSection]</c>). Its accessors are generated (no reflection).
 /// </summary>
 public sealed class RunProperty

@@ -1,4 +1,4 @@
-The dynamic configuration of an application: the `[ConfigurationLevel( Run )]` properties of its singletons are
+The dynamic configuration of an application: the `[Run]` properties of its singletons are
 initialized from the configuration, changed while it runs by commands, and the changes are kept.
 
 The properties are the ones of the App singletons that declare a `[ConfigurationSection]`. They are initialized from the

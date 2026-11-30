@@ -77,7 +77,7 @@ public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAu
     }
 
     /// <inheritdoc />
-    [ConfigurationLevel( ConfigurationLevel.Run )]
+    [Run]
     public int ParallelRunnerCount
     {
         get => _runnerCount;
