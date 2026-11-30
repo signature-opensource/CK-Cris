@@ -182,8 +182,7 @@ sealed class CrisSensitiveData
             ISecondaryPocoType sec => MayHoldUnhandledSensitive( infos, sec.PrimaryPocoType, visited ),
             IRecordPocoType r => r.Fields.Any( f => (f.Originator is System.Reflection.MemberInfo m && m.IsDefined( typeof( SensitiveAttribute ), true ))
                                                     || MayHoldUnhandledSensitive( infos, f.Type, visited ) ),
-            // A union type: one of its types (object and the abstract IPoco are not analyzed).
-            IOneOfPocoType u when t.Kind == PocoTypeKind.UnionType => u.AllowedTypes.Any( a => MayHoldUnhandledSensitive( infos, a, visited ) ),
+            // Object and the abstract IPoco are not analyzed.
             _ => false
         };
     }
