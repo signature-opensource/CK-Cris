@@ -125,7 +125,7 @@ public partial class RawCrisExecutorImpl : CSCodeGeneratorType
         bool needUnexpectedErrorHelper = false;
         foreach( var e in crisEngineService.CrisTypes )
         {
-            var pocoType = c.GeneratedCode.FindOrCreateAutoImplementedClass( monitor, e.CrisPocoType.FamilyInfo.PocoClass );
+            var pocoType = c.GeneratedCode.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoClass( e.CrisPocoType ) );
             pocoType.Definition.BaseTypes.Add( new ExtendedTypeName( "CK.Cris.ICrisExecutorImpl" ) );
             if( e.CommandHandler != null )
             {

@@ -22,7 +22,7 @@ public class RawCrisReceiverImpl : CSCodeGeneratorType
 
         foreach( var e in crisEngineService.CrisTypes )
         {
-            var pocoType = c.GeneratedCode.FindOrCreateAutoImplementedClass( monitor, e.CrisPocoType.FamilyInfo.PocoClass );
+            var pocoType = c.GeneratedCode.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoClass( e.CrisPocoType ) );
             pocoType.Definition.BaseTypes.Add( new ExtendedTypeName( "CK.Cris.RawCrisReceiver.ICrisReceiverImpl" ) );
             if( e.IncomingValidators.Count > 0 || e.AmbientServicesConfigurators.Count > 0 )
             {

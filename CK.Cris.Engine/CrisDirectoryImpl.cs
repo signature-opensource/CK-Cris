@@ -142,7 +142,7 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
                     monitor.Warn( $"Command '{e.PocoName}' is [Private] and has no command handler: it cannot be executed in this application." );
                 }
             }
-            var classScope = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, e.CrisPocoType.FamilyInfo.PocoFactoryClass );
+            var classScope = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoFactoryClass( e.CrisPocoType ) );
             using( classScope.Region() )
             {
                 classScope.Definition.BaseTypes.Add( new ExtendedTypeName( isCommand ? "CK.Cris.ICrisCommandModel" : "CK.Cris.ICrisPocoModel" ) );
@@ -214,7 +214,7 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
             }
 
             // The CrisPocoModel is the _factory field.
-            var p = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, e.CrisPocoType.FamilyInfo.PocoClass );
+            var p = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoClass( e.CrisPocoType ) );
             p.GeneratedByComment().NewLine();
             if( isCommand )
             {
@@ -257,9 +257,10 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
     // the runtime never uses reflection for it).
     static CrisExposure GetExposure( CrisType e )
     {
-        var family = e.CrisPocoType.FamilyInfo;
+        var p = e.CrisPocoType;
         var exposure = CrisExposure.Public;
-        foreach( var t in family.Interfaces.Select( i => i.PocoInterface ).Concat( family.OtherInterfaces ) )
+        // All the interfaces of the family: the primary, the secondary and the abstract ones.
+        foreach( var t in p.SecondaryTypes.Select( s => s.Type ).Prepend( p.Type ).Concat( p.AllAbstractTypes.Select( a => a.Type ) ) )
         {
             if( t.IsDefined( typeof( PrivateAttribute ), false ) ) return CrisExposure.Private;
             if( t.IsDefined( typeof( InternalAttribute ), false ) ) exposure = CrisExposure.Internal;
@@ -275,13 +276,13 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
         {
             if( c.ExpectedHandlerService != null )
             {
-                if( c.CrisPocoType.FamilyInfo.ClosureInterface != null )
+                if( c.CrisPocoType.ClosureInterface != null )
                 {
-                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for closed command {c.PocoName} of the closing type {c.CrisPocoType.FamilyInfo.ClosureInterface:N}." );
+                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for closed command {c.PocoName} of the closing type {c.CrisPocoType.ClosureInterface:N}." );
                 }
                 else
                 {
-                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for unclosed command {c.PocoName} of primary type {c.CrisPocoType.FamilyInfo.PrimaryInterface.PocoInterface:N}." );
+                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for unclosed command {c.PocoName} of primary type {c.CrisPocoType.Type:N}." );
                 }
                 success = false;
             }

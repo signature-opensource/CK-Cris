@@ -389,7 +389,7 @@ internal sealed partial class CrisTypeRegistry : ICrisDirectoryServiceEngine
         (CrisType? e, ParameterInfo[]? parameters, ParameterInfo? p) = GetSingleCommandEntry( monitor, "Handler", m );
         if( e == null ) return parameters != null;
         Throw.DebugAssert( parameters != null && p != null );
-        bool isClosedHandler = p.ParameterType == e.CrisPocoType.FamilyInfo.ClosureInterface;
+        bool isClosedHandler = p.ParameterType == e.CrisPocoType.ClosureInterface;
         if( !isClosedHandler && !allowUnclosed )
         {
 

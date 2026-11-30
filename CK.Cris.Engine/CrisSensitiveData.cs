@@ -63,7 +63,7 @@ sealed class CrisSensitiveData
             var info = new Info();
             foreach( var f in e.CrisPocoType.Fields )
             {
-                var declared = f.Property.DeclaredProperties;
+                var declared = f.DeclaredProperties;
                 var getter = declared[0].PropertyInfo.DeclaringType!;
                 if( declared.Any( p => p.PropertyInfo.IsDefined( typeof( SensitiveAttribute ), true ) ) )
                 {
@@ -164,7 +164,7 @@ sealed class CrisSensitiveData
     static bool CrisTypeMayHold( Dictionary<CrisType, Info> infos, Type t )
     {
         return infos.Any( c => c.Value.HasSensitiveData
-                               && c.Key.CrisPocoType.FamilyInfo.Interfaces.Any( i => t.IsAssignableFrom( i.PocoInterface ) ) );
+                               && c.Key.CrisPocoType.SecondaryTypes.Select( s => s.Type ).Prepend( c.Key.CrisPocoType.Type ).Any( i => t.IsAssignableFrom( i ) ) );
     }
 
     // A reachability: true if a reachable type declares a [Sensitive] member (each type is visited once).
@@ -177,7 +177,7 @@ sealed class CrisSensitiveData
         return t switch
         {
             ICollectionPocoType c => c.ItemTypes.Any( i => MayHoldUnhandledSensitive( infos, i, visited ) ),
-            IPrimaryPocoType p => p.Fields.Any( f => f.Property.DeclaredProperties.Any( d => d.PropertyInfo.IsDefined( typeof( SensitiveAttribute ), true ) )
+            IPrimaryPocoType p => p.Fields.Any( f => f.DeclaredProperties.Any( d => d.PropertyInfo.IsDefined( typeof( SensitiveAttribute ), true ) )
                                                      || MayHoldUnhandledSensitive( infos, f.Type, visited ) ),
             ISecondaryPocoType sec => MayHoldUnhandledSensitive( infos, sec.PrimaryPocoType, visited ),
             IRecordPocoType r => r.Fields.Any( f => (f.Originator is System.Reflection.MemberInfo m && m.IsDefined( typeof( SensitiveAttribute ), true ))
