@@ -5,8 +5,8 @@ using System.Globalization;
 namespace CK.Cris.DynamicConfiguration;
 
 /// <summary>
-/// A property of an App singleton that its code can change while the application runs (a <c>[Run]</c>
-/// property of a type that declares a <c>[ConfigurationSection]</c>). Its accessors are generated (no reflection).
+/// A value of a configurable singleton or real object of the App that its code can change while the application runs
+/// (a <c>[Run]</c> property of its model). Its accessors are generated (no reflection).
 /// </summary>
 public sealed class RunProperty
 {
@@ -16,7 +16,7 @@ public sealed class RunProperty
     /// <summary>
     /// Initializes a new run property. Called by the generated <see cref="RunPropertyDirectory"/>.
     /// </summary>
-    /// <param name="path">The path of the property: "Singletons", its section, then its name (':' separated).</param>
+    /// <param name="path">The path of the property: the name of its configurable type, then its name (':' separated).</param>
     /// <param name="valueType">The type of the value.</param>
     /// <param name="isRun">
     /// False when the configuration restricts it to the Init or Compile level: it is initialized, not changed.
@@ -33,8 +33,8 @@ public sealed class RunProperty
     }
 
     /// <summary>
-    /// Gets the path of the property: "Singletons", its section, then its name (':' separated), as in the configuration
-    /// (<c>"Singletons:CrisExecutionHost:ParallelRunnerCount"</c>).
+    /// Gets the path of the property: the name of its configurable type (its section), then its name (':' separated),
+    /// as in the configuration (<c>"CrisExecutionHost:ParallelRunnerCount"</c>).
     /// </summary>
     public string Path { get; }
 

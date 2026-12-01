@@ -10,22 +10,24 @@ using System.Threading.Tasks;
 namespace CK.Cris.DynamicConfiguration;
 
 /// <summary>
-/// The dynamic configuration of the App: its run properties (<see cref="RunPropertyDirectory"/>) are initialized when
-/// the application starts and changed while it runs (<see cref="Configure"/>, the handler of the
-/// <c>IConfigurePropertyCommand</c>).
+/// The dynamic configuration of the App: its run properties (<see cref="RunPropertyDirectory"/>) are changed while the
+/// application runs (<see cref="Configure"/>, the handler of the <c>IConfigurePropertyCommand</c>), and a recorded
+/// change is applied again when it starts.
 /// <list type="bullet">
 ///   <item>
-///   <b>The initial value is resolved, then set once</b>: a configured value that changed since a change was recorded
-///   wins (the latest decision); otherwise the recorded change; otherwise the configured value. Without any of them, the
-///   property keeps the value of its code. A record of a property that can't be changed anymore (restricted by the
-///   configuration, or gone) is dropped with a warning.
+///   <b>The configured values are not its business</b>: the generated code of the App sets them when it creates the
+///   configurable singletons and real objects (with or without this service in the App).
+///   </item>
+///   <item>
+///   <b>At start, a recorded change is applied again</b> unless the configured value changed since it was recorded: the
+///   configuration then wins (the latest decision) and the record is dropped. A record of a property that can't be
+///   changed anymore (restricted by the configuration, or gone) is dropped with a warning.
 ///   </item>
 ///   <item>
 ///   <b>A change</b> compares the current value (the optimistic concurrency), converts the new one, sets it (the setter
 ///   validates) and records it in the <see cref="IDynamicConfigurationStore"/> (when there is one).
 ///   </item>
 /// </list>
-/// The owners of the properties never read the configuration: they are configuration-agnostic.
 /// </summary>
 public sealed class DynamicConfigurationService : ISingletonAutoService, IHostedService
 {
@@ -86,7 +88,7 @@ public sealed class DynamicConfigurationService : ISingletonAutoService, IHosted
     Task IHostedService.StopAsync( CancellationToken cancellationToken ) => Task.CompletedTask;
 
     /// <summary>
-    /// Initializes the properties (once: the host calls it when it starts).
+    /// Applies the recorded changes again (once: the host calls it when it starts).
     /// </summary>
     /// <param name="monitor">The monitor to use.</param>
     public void Initialize( IActivityMonitor monitor )
@@ -115,18 +117,14 @@ public sealed class DynamicConfigurationService : ISingletonAutoService, IHosted
                 }
                 _records[p.Path] = record;
             }
-            foreach( var p in _directory.Properties )
+            // The configured values are already set (by the generated code of the App): only the recorded changes are
+            // applied.
+            foreach( var (path, r) in _records )
             {
-                string? text;
-                if( _records.TryGetValue( p.Path, out var r ) ) text = r.Value;
-                else
+                var p = _directory.Find( path )!;
+                if( !RunProperty.TryConvert( r.Value, p.ValueType, out var value, out var error ) )
                 {
-                    text = _configuration[p.Path];
-                    if( text == null ) continue;
-                }
-                if( !RunProperty.TryConvert( text, p.ValueType, out var value, out var error ) )
-                {
-                    monitor.Error( $"Invalid value for '{p.Path}': {error} The value of the code is kept." );
+                    monitor.Error( $"Invalid recorded value for '{p.Path}': {error} The configured value is kept." );
                     continue;
                 }
                 try
@@ -135,7 +133,7 @@ public sealed class DynamicConfigurationService : ISingletonAutoService, IHosted
                 }
                 catch( Exception ex )
                 {
-                    monitor.Error( $"While initializing '{p.Path}': the value of the code is kept.", ex );
+                    monitor.Error( $"While applying the recorded value of '{p.Path}': the configured value is kept.", ex );
                 }
             }
             if( dropped ) Save( monitor );

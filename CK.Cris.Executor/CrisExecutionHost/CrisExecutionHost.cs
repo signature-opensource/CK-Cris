@@ -16,16 +16,16 @@ namespace CK.Cris;
 /// (but nothing prevents other host to be instantiated and used independently).
 /// </para>
 /// <para>
-/// Its <see cref="ParallelRunnerCount"/> is a value of the "CrisExecutionHost" singleton of the App that can change while
-/// the application runs (see CK.Cris.DynamicConfiguration):
-/// <c>"Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 4 } }</c> in the App's "ckonf.json" and in the
-/// host's configuration (its path is <c>"Singletons:CrisExecutionHost:ParallelRunnerCount"</c>).
+/// Its configuration is the <see cref="CrisExecutionHostConfiguration"/> (the "CrisExecutionHost" configurable singleton
+/// of the App): the host starts with its configured <see cref="CrisExecutionHostConfiguration.ParallelRunnerCount"/>
+/// runners and follows its changes while the application runs (see CK.Cris.DynamicConfiguration).
 /// </para>
 /// </summary>
 [AlsoRegisterType<RawCrisReceiver, RawCrisExecutor, DarkSideCrisEventHub>]
-[ConfigurationSection( "CrisExecutionHost" )]
+[AlsoRegisterType<CrisExecutionHostConfiguration>]
 public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAutoService
 {
+    readonly CrisExecutionHostConfiguration _configuration;
     readonly IPocoFactory<ICrisResultError> _errorResultFactory;
     readonly DarkSideCrisEventHub _eventHub;
     readonly RawCrisReceiver _crisReceiver;
@@ -46,11 +46,16 @@ public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAu
     int _runnerNumber;
 
     /// <summary>
-    /// Initializes a new <see cref="CrisExecutionHost"/> with a single initial runner.
+    /// Initializes a new <see cref="CrisExecutionHost"/> with the configured number of runners (a single one by
+    /// default).
     /// <para>
     /// The <paramref name="validator"/> is used only when <see cref="CrisJob.IncomingValidationCheck"/> is true.
     /// </para>
     /// </summary>
+    /// <param name="configuration">
+    /// The configuration of this host: its <see cref="CrisExecutionHostConfiguration.ParallelRunnerCount"/> is the number
+    /// of runners, now and when it changes.
+    /// </param>
     /// <param name="eventHub">The cris event hub.</param>
     /// <param name="validator">The command validator.</param>
     /// <param name="executor">The command executor.</param>
@@ -58,11 +63,13 @@ public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAu
     /// Optional factory of scopes with other ambient services (CK.Cris.BackgroundExecutor): when the incoming validation
     /// of a job configures ambient services, the command executes inline in such a scope.
     /// </param>
-    public CrisExecutionHost( DarkSideCrisEventHub eventHub,
+    public CrisExecutionHost( CrisExecutionHostConfiguration configuration,
+                              DarkSideCrisEventHub eventHub,
                               RawCrisReceiver validator,
                               RawCrisExecutor executor,
                               ICrisAmbientScopeFactory? scopeFactory = null )
     {
+        Throw.CheckNotNullArgument( configuration );
         Throw.CheckNotNullArgument( eventHub );
         Throw.CheckNotNullArgument( validator );
         Throw.CheckNotNullArgument( executor );
@@ -76,18 +83,22 @@ public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAu
         _plannedRunnerCount = 1;
         _runnerCount = 1;
         _last = new Runner( this, 0, null );
+        // The configuration drives the number of runners: its configured value now, then its changes.
+        _configuration = configuration;
+        configuration.ParallelRunnerCountChanged += c => Push( c.ParallelRunnerCount );
+        int count = configuration.ParallelRunnerCount;
+        if( count != 1 ) Push( count );
     }
 
-    /// <inheritdoc />
-    [Run]
+    /// <summary>
+    /// Gets the current number of parallel runners. Setting it sets the
+    /// <see cref="CrisExecutionHostConfiguration.ParallelRunnerCount"/> of the configuration of this host (it validates
+    /// the value), that this host follows.
+    /// </summary>
     public int ParallelRunnerCount
     {
         get => _runnerCount;
-        set
-        {
-            Throw.CheckOutOfRangeArgument( value >= 1 && value <= 1000 );
-            Push( value );
-        }
+        set => _configuration.ParallelRunnerCount = value;
     }
 
     /// <inheritdoc />

@@ -7,7 +7,8 @@ namespace CK.Cris;
 /// A Cris execution host handles <see cref="CrisJob"/> in the background
 /// thanks to a variable number of parallel runners.
 /// <para>
-/// The <see cref="ParallelRunnerCount"/> defaults to 1 but this can be changed anytime.
+/// The <see cref="ParallelRunnerCount"/> defaults to 1 but this can be changed anytime (the one of the default
+/// <see cref="CrisExecutionHost"/> is configured: see <see cref="CrisExecutionHostConfiguration"/>).
 /// </para>
 /// <para>
 /// This is a multiple interface: there may be more than one execution host in a system
