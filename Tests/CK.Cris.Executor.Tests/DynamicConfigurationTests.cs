@@ -60,8 +60,7 @@ public class DynamicConfigurationTests
 
     // A singleton that is its own model, without run property (like the "Globalization" singleton): not a service.
     [ConfigurationSection( "SelfModel" )]
-    [ConfigurationModel]
-    public sealed class SelfModelSingleton
+    public sealed class SelfModelSingleton : IConfigurationModel
     {
         [Compile]
         public string? Name { get; init; }
