@@ -38,7 +38,7 @@ public sealed class CrisHttpSenderConfiguration : IConfigurationModel
 /// "CrisHttpSender": { "Retry": { "MaxRetryAttempts": 5, "Delay": "00:00:01" } }
 /// </code>
 /// </summary>
-[PartyFeatureOption( "Retry", TypeActivation.Optional )]
+[PartyFeatureOption( "Retry" )]
 public sealed class CrisHttpSenderRetryOption : IPartyComponentOption<CrisHttpSenderFeatureDriver>
 {
     /// <summary>

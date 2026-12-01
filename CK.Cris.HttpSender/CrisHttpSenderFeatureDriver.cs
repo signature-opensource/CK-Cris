@@ -14,7 +14,7 @@ namespace CK.Cris.HttpSender;
 /// its "Retry" option: <see cref="CrisHttpSenderRetryOption"/>).
 /// </summary>
 [AlsoRegisterType<ICrisCallResult>]
-[PartyFeature( "CrisHttpSender", TypeActivation.Optional )]
+[PartyFeature( "CrisHttpSender" )]
 public sealed class CrisHttpSenderFeatureDriver : ApplicationIdentityFeatureDriver<CrisHttpSenderConfiguration>
 {
     readonly PocoDirectory _pocoDirectory;
