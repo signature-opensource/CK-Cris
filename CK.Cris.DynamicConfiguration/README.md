@@ -19,13 +19,13 @@ public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAu
 
 - **The declaration is a contract:** the setter is thread safe and validates (it throws on an invalid value). The value
   is a basic one (a number, a boolean, a string, an enum, a `TimeSpan`, a `Guid`); a decorated property whose type is a
-  class gives access to its own decorated properties (`"Section:Options:Delay"`).
+  class gives access to its own decorated properties (`"Singletons:Section:Options:Delay"`).
 - **The owner never reads the configuration:** its value is set by the `DynamicConfigurationService`.
-- **The path of a property** is its section, then its name: `CrisExecutionHost:ParallelRunnerCount`, its path in the
-  host's configuration. In the App's `ckonf.json`, the section is one of its `"Singletons"`
+- **The path of a property** is its section in the `"Singletons"` of the App, then its name:
+  `Singletons:CrisExecutionHost:ParallelRunnerCount`, the same in the App's `ckonf.json`
   (`"Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 4 } }`, or `Defaults:App` of the central one for
-  every App), projected to the root key `"CrisExecutionHost"` of the host's `appsettings.json`. It is restricted by a
-  `"$LOCK"` like any value (`"$LOCK": { "Singletons:CrisExecutionHost:ParallelRunnerCount": "Init" }`): restricted to
+  every App) and in the host's `appsettings.json` (the App builder writes the `"Singletons"` as is). It is restricted by
+  a `"$LOCK"` like any value (`"$LOCK": { "Singletons:CrisExecutionHost:ParallelRunnerCount": "Init" }`): restricted to
   `Init`, it is initialized, not changed; to `Compile`, it is burnt.
 - **Only a singleton that has run properties** must be an `ISingletonAutoService` or a real object (its properties are
   reached through its instance): a section without run property (a singleton that is its own configuration model) is

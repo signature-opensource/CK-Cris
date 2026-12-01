@@ -73,7 +73,7 @@ public class DynamicConfigurationTests
         configuration.FirstBinPath.Types.Add( typeof( FakeHost ), typeof( SelfModelSingleton ), typeof( RunPropertyDirectory ) );
         await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
         auto.Services.GetRequiredService<RunPropertyDirectory>().Properties.Select( p => p.Path )
-            .ShouldBe( ["Fake:Options:Day", "Fake:Options:Delay", "Fake:RunnerCount"] );
+            .ShouldBe( ["Singletons:Fake:Options:Day", "Singletons:Fake:Options:Delay", "Singletons:Fake:RunnerCount"] );
     }
 
     static IConfiguration Configuration( params (string Key, string Value)[] values )
@@ -88,9 +88,9 @@ public class DynamicConfigurationTests
     {
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         configuration.FirstBinPath.Types.Add( typeof( FakeHost ), typeof( FakeStore ), typeof( DynamicConfigurationService ), typeof( RunPropertyDirectory ) );
-        // What the App builder writes for a "$LOCK": { "Singletons:Fake:Options:Delay": "Init" } (the path in the host).
-        configuration.FirstBinPath.LockedRunValues.Add( "Fake:Options:Delay" );
-        var config = Configuration( ("Fake:RunnerCount", "3"), ("Fake:Options:Delay", "00:00:02") );
+        // What the App builder writes for a "$LOCK": { "Singletons:Fake:Options:Delay": "Init" } (the same path in the host).
+        configuration.FirstBinPath.LockedRunValues.Add( "Singletons:Fake:Options:Delay" );
+        var config = Configuration( ("Singletons:Fake:RunnerCount", "3"), ("Singletons:Fake:Options:Delay", "00:00:02") );
         await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices( configureServices: services =>
         {
             services.AddSingleton( config );
@@ -99,7 +99,7 @@ public class DynamicConfigurationTests
         var host = services.GetRequiredService<FakeHost>();
         var store = services.GetRequiredService<FakeStore>();
         var directory = services.GetRequiredService<RunPropertyDirectory>();
-        directory.Properties.Select( p => (p.Path, p.IsRun) ).ShouldBe( [("Fake:Options:Day", true), ("Fake:Options:Delay", false), ("Fake:RunnerCount", true)] );
+        directory.Properties.Select( p => (p.Path, p.IsRun) ).ShouldBe( [("Singletons:Fake:Options:Day", true), ("Singletons:Fake:Options:Delay", false), ("Singletons:Fake:RunnerCount", true)] );
 
         // Initialized from the configuration (the restricted one too).
         var service = services.GetRequiredService<DynamicConfigurationService>();
@@ -108,22 +108,22 @@ public class DynamicConfigurationTests
         host.Options.Delay.ShouldBe( TimeSpan.FromSeconds( 2 ) );
 
         // Changed (a number or a string), recorded with the configured value it overrides.
-        service.Configure( TestHelper.Monitor, "fake:runnerCount", 5.0, "3", out var message ).ShouldBeTrue( message );
+        service.Configure( TestHelper.Monitor, "Singletons:fake:runnerCount", 5.0, "3", out var message ).ShouldBeTrue( message );
         host.RunnerCount.ShouldBe( 5 );
-        store.Records["Fake:RunnerCount"].ShouldBe( new DynamicConfigurationRecord( "5", "3" ) );
-        service.Configure( TestHelper.Monitor, "Fake:Options:Day", "friday", "Sunday", out message ).ShouldBeTrue( message );
+        store.Records["Singletons:Fake:RunnerCount"].ShouldBe( new DynamicConfigurationRecord( "5", "3" ) );
+        service.Configure( TestHelper.Monitor, "Singletons:Fake:Options:Day", "friday", "Sunday", out message ).ShouldBeTrue( message );
         host.Options.Day.ShouldBe( DayOfWeek.Friday );
 
         // The optimistic concurrency, the validation of the setter, the restricted and the unknown properties.
-        service.Configure( TestHelper.Monitor, "Fake:RunnerCount", 6, 3, out message ).ShouldBeFalse();
+        service.Configure( TestHelper.Monitor, "Singletons:Fake:RunnerCount", 6, 3, out message ).ShouldBeFalse();
         message.ShouldContain( "is '5'" );
-        service.Configure( TestHelper.Monitor, "Fake:RunnerCount", 0, 5, out message ).ShouldBeFalse();
+        service.Configure( TestHelper.Monitor, "Singletons:Fake:RunnerCount", 0, 5, out message ).ShouldBeFalse();
         host.RunnerCount.ShouldBe( 5 );
-        service.Configure( TestHelper.Monitor, "Fake:Options:Day", "Someday", "Friday", out message ).ShouldBeFalse();
+        service.Configure( TestHelper.Monitor, "Singletons:Fake:Options:Day", "Someday", "Friday", out message ).ShouldBeFalse();
         message.ShouldContain( "is not a value of DayOfWeek" );
-        service.Configure( TestHelper.Monitor, "Fake:Options:Delay", "00:00:05", "00:00:02", out message ).ShouldBeFalse();
+        service.Configure( TestHelper.Monitor, "Singletons:Fake:Options:Delay", "00:00:05", "00:00:02", out message ).ShouldBeFalse();
         message.ShouldContain( "the configuration restricts it" );
-        service.Configure( TestHelper.Monitor, "Fake:Nope", 1, null, out message ).ShouldBeFalse();
+        service.Configure( TestHelper.Monitor, "Singletons:Fake:Nope", 1, null, out message ).ShouldBeFalse();
 
         // At the next start, the recorded value wins over the unchanged configured value...
         var restarted = new DynamicConfigurationService( services, config, directory, store );
@@ -131,10 +131,10 @@ public class DynamicConfigurationTests
         restarted.Initialize( TestHelper.Monitor );
         host.RunnerCount.ShouldBe( 5 );
         // ...and a configured value changed since then wins (the latest decision): the record is dropped.
-        var changed = new DynamicConfigurationService( services, Configuration( ("Fake:RunnerCount", "4") ), directory, store );
+        var changed = new DynamicConfigurationService( services, Configuration( ("Singletons:Fake:RunnerCount", "4") ), directory, store );
         changed.Initialize( TestHelper.Monitor );
         host.RunnerCount.ShouldBe( 4 );
-        store.Records.ShouldNotContainKey( "Fake:RunnerCount" );
+        store.Records.ShouldNotContainKey( "Singletons:Fake:RunnerCount" );
         host.Options.Day.ShouldBe( DayOfWeek.Friday );
     }
 }

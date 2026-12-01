@@ -16,7 +16,7 @@ public sealed class RunProperty
     /// <summary>
     /// Initializes a new run property. Called by the generated <see cref="RunPropertyDirectory"/>.
     /// </summary>
-    /// <param name="path">The path of the property: its section, then its name (':' separated).</param>
+    /// <param name="path">The path of the property: "Singletons", its section, then its name (':' separated).</param>
     /// <param name="valueType">The type of the value.</param>
     /// <param name="isRun">
     /// False when the configuration restricts it to the Init or Compile level: it is initialized, not changed.
@@ -33,7 +33,8 @@ public sealed class RunProperty
     }
 
     /// <summary>
-    /// Gets the path of the property: its section, then its name (':' separated), as in the configuration.
+    /// Gets the path of the property: "Singletons", its section, then its name (':' separated), as in the configuration
+    /// (<c>"Singletons:CrisExecutionHost:ParallelRunnerCount"</c>).
     /// </summary>
     public string Path { get; }
 

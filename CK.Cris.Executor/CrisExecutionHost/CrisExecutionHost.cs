@@ -17,8 +17,9 @@ namespace CK.Cris;
 /// </para>
 /// <para>
 /// Its <see cref="ParallelRunnerCount"/> is a value of the "CrisExecutionHost" singleton of the App that can change while
-/// the application runs (see CK.Cris.DynamicConfiguration): <c>"Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 4 } }</c>
-/// in the App's "ckonf.json", the root section <c>"CrisExecutionHost"</c> of the host's configuration.
+/// the application runs (see CK.Cris.DynamicConfiguration):
+/// <c>"Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 4 } }</c> in the App's "ckonf.json" and in the
+/// host's configuration (its path is <c>"Singletons:CrisExecutionHost:ParallelRunnerCount"</c>).
 /// </para>
 /// </summary>
 [AlsoRegisterType<RawCrisReceiver, RawCrisExecutor, DarkSideCrisEventHub>]
