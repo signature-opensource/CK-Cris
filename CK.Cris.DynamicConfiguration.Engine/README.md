@@ -6,7 +6,7 @@ directory.
 
 - **The run properties** are the `[Run]` values of the configurable singletons and of the configurable real objects of
   the App (`AppGenContext.TryGetConfigurableTypes` of CK.Engine.Core, `ConfigurationRunValue.TryCollect` of
-  CK.ConfigurationModel: the rules of a run value are written once). Their path is the name of the configurable type,
+  CK.ConfigurationReader: the rules of a run value are written once). Their path is the name of the configurable type,
   then the path of the value in its model (`"CrisExecutionHost:ParallelRunnerCount"`).
 - **Their accessors are typed**, from the root services (no reflection at run time): the owner of a value is a singleton
   of the App.

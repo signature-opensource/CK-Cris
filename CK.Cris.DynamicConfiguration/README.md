@@ -19,7 +19,7 @@ public sealed class CrisExecutionHostConfiguration : IConfigurableSingletonAutoS
 }
 ```
 
-- **The declaration is a contract** (`ConfigurationRunValue` of CK.ConfigurationModel checks it): the value is a basic
+- **The declaration is a contract** (`ConfigurationRunValue` of CK.ConfigurationReader checks it): the value is a basic
   one (a number, a boolean, a string, an enum, a `TimeSpan`, a `Guid`) with a public `set` (not an `init`). The setter
   is thread safe and validates (it throws on an invalid value: an invalid configured value fails the start). A nested
   model is entered for its own `[Run]` values (`"X:Options:Delay"`).
