@@ -4,7 +4,7 @@
     <RootNamespace>CK.Cris.DynamicConfiguration</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CK.IO.DynamicConfiguration" Version="3.0.0-0.uc.5" />
+    <PackageReference Include="CK.IO.DynamicConfiguration" Version="3.0.0-0.ucc.0.ci.6" />
     <PackageReference Include="CK.AuthenticationInfo" Version="15.0.0-0.uc.5" />
   </ItemGroup>
 </Project>
