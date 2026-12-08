@@ -95,6 +95,37 @@ public class CrisDirectoryTests
         d.CrisPocoModels[0].Handlers.Length.ShouldBe( 1 );
     }
 
+    [Internal]
+    public interface INotHandledCommand : ICommand<int>
+    {
+    }
+
+    [Test]
+    public async Task the_commands_and_their_handlers_are_described_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITestCommand ), typeof( INotHandledCommand ), typeof( RealObjectHandler ) );
+        var result = await configuration.RunSuccessfullyAsync();
+        var section = result.FirstBinPath.Description.Find( "Cris" ).ShouldNotBeNull();
+        section.Title.ShouldBe( "The Cris commands" );
+        var commands = section.Content["Commands"]!.AsArray();
+        commands.Select( c => (string?)c!["Name"] ).ShouldBe( ["CK.Cris.Tests.CrisDirectoryTests.INotHandledCommand", "Test"] );
+        var notHandled = commands[0]!;
+        notHandled["Kind"]!.GetValue<string>().ShouldBe( "CommandWithResult" );
+        notHandled["Exposure"]!.GetValue<string>().ShouldBe( "Internal" );
+        notHandled["Result"]!.GetValue<string>().ShouldBe( "int" );
+        notHandled["Handler"].ShouldBeNull();
+        var handled = commands[1]!;
+        handled["Exposure"]!.GetValue<string>().ShouldBe( "Public" );
+        handled["Sensitive"]!.GetValue<bool>().ShouldBeFalse();
+        handled["Handler"]!["Type"]!.GetValue<string>().ShouldBe( "CK.Cris.Tests.CrisDirectoryTests.RealObjectHandler" );
+        handled["Handler"]!["Method"]!.GetValue<string>().ShouldBe( "Handle" );
+        handled["IncomingValidators"]!.AsArray().ShouldBeEmpty();
+        section.Content["Events"]!.AsArray().ShouldBeEmpty();
+        section.Markdown.ShouldContain( "| `Test` | Public | `CK.Cris.Tests.CrisDirectoryTests.RealObjectHandler.Handle` |" );
+        section.Markdown.ShouldContain( "| `CK.Cris.Tests.CrisDirectoryTests.INotHandledCommand` | Internal | *not handled* |" );
+    }
+
     [Test]
     public async Task IEvent_cannot_be_a_ICommand_TResult_Async()
     {
