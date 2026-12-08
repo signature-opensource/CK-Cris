@@ -42,7 +42,8 @@ products of the App:
    discovered before) and the legacy map of the App, and returns the internal
    [`CrisTypeRegistry`](CrisTypeRegistry.cs): the commands and events of the App;
 2. the handler and ambient value attributes register in it (each one takes the registry, an optional
-   product: an App without `CrisDirectory` has none, they register nothing);
+   product: a handler attribute brings the `CrisDirectory` in its App, only the purely unified App has
+   no registry: they register nothing there);
 3. `Close` takes the `Closed<CrisTypeRegistry>`, called once every registration is done: it settles the
    ambient values, closes the registration of each type and makes the checks. The result is the public
    `ICrisDirectoryServiceEngine`;
