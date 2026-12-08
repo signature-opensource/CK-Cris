@@ -5,10 +5,10 @@
   <ItemGroup>
     <PackageReference Include="CK.AuthenticationInfo.Oidc" Version="15.0.0-0.uc.7" />
     <PackageReference Include="CK.AuthenticationInfo.Passkey" Version="15.0.0-0.uc.7" />
-    <PackageReference Include="CK.IO.Authentication.Basic" Version="3.0.0-0.uc.7.ci.19" />
-    <PackageReference Include="CK.IO.Authentication.Weak" Version="3.0.0-0.uc.7.ci.19" />
-    <PackageReference Include="CK.IO.Authentication.Passkey" Version="3.0.0-0.uc.7.ci.19" />
-    <PackageReference Include="CK.Testing.Engine" Version="37.0.0-0.uc.7.ci.155" />
+    <PackageReference Include="CK.IO.Authentication.Basic" Version="3.0.0-0.uc.7.ci.20" />
+    <PackageReference Include="CK.IO.Authentication.Weak" Version="3.0.0-0.uc.7.ci.20" />
+    <PackageReference Include="CK.IO.Authentication.Passkey" Version="3.0.0-0.uc.7.ci.20" />
+    <PackageReference Include="CK.Testing.Engine" Version="37.0.0-0.uc.7.ci.157" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CK.Cris.Authentication\CK.Cris.Authentication.csproj" />
