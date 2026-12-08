@@ -1,61 +1,43 @@
 using CK.Core;
-using Microsoft.Extensions.DependencyInjection;
-using System;
+using CK.Engine.ReaDI;
+using CK.TypeCache;
 using System.Reflection;
 
 namespace CK.Setup.Cris;
 
 /// <summary>
-/// Base class for CommandHandlingValidatorAttributeImpl, CommandHandlerAttributeImpl, CommandPostHandlerAttributeImpl
-/// and LocalEventHandlerAttributeImpl.
+/// Base class of the implementations of the handler attributes ([CommandHandler], [CommandPostHandler],
+/// [IncomingValidator], [CommandHandlingValidator], [ConfigureAmbientServices], [RestoreAmbientServices] and
+/// [LocalEventHandler]): registers the decorated method in the <see cref="CrisTypeRegistry"/> of the App. Its owner is
+/// the final class of the type that declares it (the decorated method can be declared by a base class).
 /// </summary>
-abstract class BaseHandlerAttributeImpl : ICSCodeGenerator
+/// <typeparam name="TAttr">The attribute type.</typeparam>
+abstract class BaseHandlerAttributeImpl<TAttr> : EngineAttributeImpl<CachedMethod, TAttr>
+    where TAttr : EngineAttribute
 {
-    readonly Type _type;
-    readonly MethodInfo _method;
-
-    public BaseHandlerAttributeImpl( Type t, MethodInfo m )
+    /// <summary>
+    /// Registers the handler method in the registry of the App.
+    /// </summary>
+    [ReaDI]
+    public void Register( IActivityMonitor monitor, AppGenContext app, CrisTypeRegistry registry, LegacyEngineMap map )
     {
-        _type = t;
-        _method = m;
-    }
-
-    string AttributeName
-    {
-        get
-        {
-            var n = GetType().Name;
-            Throw.DebugAssert( "AttributeImpl".Length == 13 );
-            return n.Remove( n.Length - 13 );
-        }
-    }
-
-    public CSCodeGenerationResult Implement( IActivityMonitor monitor, ICSCodeGenerationContext c )
-    {
-        var crisTypeRegistry = c.CurrentRun.ServiceContainer.GetService<CrisTypeRegistry>();
-        // No CrisTypeRegistry is perfectly valid when we are in MultiBinPath and we are on the Unified.
-        if( crisTypeRegistry == null )
-            return c.CurrentRun.ConfigurationGroup.IsUnifiedPure
-                    ? CSCodeGenerationResult.Success
-                    : CSCodeGenerationResult.Retry;
-
-        if( !_method.IsPublic )
-        {
-            monitor.Error( $"Method '{_type.FullName}.{_method.Name}' that is a [{AttributeName}] must be public." );
-            return CSCodeGenerationResult.Failed;
-        }
-        IStObjFinalClass? impl = c.CurrentRun.EngineMap.ToLeaf( _type );
+        // The purely unified App is not an App: its registry is empty.
+        if( app.IsUnifiedPure ) return;
+        var type = DecoratedItem.DeclaringType.Type;
+        var method = DecoratedItem.MethodInfo;
+        IStObjFinalClass? impl = map.EngineMap.ToLeaf( type );
         if( impl == null )
         {
-            monitor.Warn( $"Ignoring method '[{AttributeName}] {_type.FullName:C}.{_method.Name}'. Type is not a Auto Service or a Real Object." );
-            return CSCodeGenerationResult.Success;
+            monitor.Warn( $"Ignoring method '[{AttributeName}] {type.FullName}.{method.Name}'. Type is not a Auto Service or a Real Object." );
+            return;
         }
-        return DoImplement( monitor, c.CurrentRun.EngineMap, crisTypeRegistry, impl, _method );
+        // On error, the registry logs it: the action fails.
+        DoRegister( monitor, map.EngineMap, registry, impl, method );
     }
 
-    private protected abstract CSCodeGenerationResult DoImplement( IActivityMonitor monitor,
-                                                                   IStObjMap engineMap,
-                                                                   CrisTypeRegistry crisTypeRegistry,
-                                                                   IStObjFinalClass impl,
-                                                                   MethodInfo method );
+    private protected abstract void DoRegister( IActivityMonitor monitor,
+                                                IStObjMap engineMap,
+                                                CrisTypeRegistry registry,
+                                                IStObjFinalClass impl,
+                                                MethodInfo method );
 }

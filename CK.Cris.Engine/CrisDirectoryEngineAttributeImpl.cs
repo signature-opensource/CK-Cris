@@ -1,0 +1,52 @@
+using CK.Core;
+using CK.Cris;
+using CK.Engine.ReaDI;
+using CK.TypeCache;
+using System.Linq;
+
+namespace CK.Setup.Cris;
+
+/// <summary>
+/// The engine of <see cref="CrisDirectory"/> (through its <see cref="CrisDirectoryEngineAttribute"/>), in every App that
+/// contains it:
+/// <list type="number">
+///     <item>discovers the commands and the events in the Poco type system: the <see cref="CrisTypeRegistry"/>;</item>
+///     <item>the engine attributes of the handler methods and of the ambient values register in it;</item>
+///     <item>closes it: settles the ambient values and checks the handlers; the result is the <see cref="ICrisDirectoryServiceEngine"/>;</item>
+///     <item>gives it to the legacy code generators (<see cref="LegacyServices"/>).</item>
+/// </list>
+/// </summary>
+[ReaDI]
+sealed class CrisDirectoryEngineAttributeImpl : EngineAttributeImpl<ICachedType, CrisDirectoryEngineAttribute>
+{
+    /// <summary>
+    /// Discovers the commands and the events of the App. The purely unified App is not an App: its registry is empty.
+    /// </summary>
+    [ReaDI]
+    public CrisTypeRegistry? CreateRegistry( IActivityMonitor monitor, AppGenContext app, IPocoTypeSystem typeSystem, LegacyEngineMap map )
+    {
+        if( app.IsUnifiedPure ) return CrisTypeRegistry.CreateEmpty( typeSystem );
+        using( monitor.OpenInfo( "Discovering Cris Poco types." ) )
+        {
+            return CrisTypeRegistry.Create( monitor, typeSystem, map.EngineMap );
+        }
+    }
+
+    /// <summary>
+    /// Closes the registry once every handler has registered: settles the ambient values and checks the handlers.
+    /// </summary>
+    [ReaDI]
+    public ICrisDirectoryServiceEngine? Close( IActivityMonitor monitor, AppGenContext app, Closed<CrisTypeRegistry> closed )
+    {
+        var registry = closed.Value;
+        if( app.IsUnifiedPure ) return registry;
+        return registry.Close( monitor ) ? registry : null;
+    }
+
+    /// <summary>
+    /// The legacy code generators (the directory, the executor, the receiver, AspNet, TypeScript) take the directory
+    /// from their services.
+    /// </summary>
+    [ReaDI]
+    public void Publish( AppGenContext app, ICrisDirectoryServiceEngine directory, LegacyServices services ) => services.Add( directory );
+}

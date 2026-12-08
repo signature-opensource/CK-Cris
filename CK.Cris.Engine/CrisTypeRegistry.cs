@@ -11,9 +11,10 @@ namespace CK.Setup.Cris;
 
 
 /// <summary>
-/// Internal registry. Instantiated by the <see cref="CrisDirectoryImpl"/> once IPocoTypeSystem is available.
-/// Attributes (<see cref="HandlerBase"/>) wait for it to register their handlers.
-/// Once done, the public ICrisDirectoryServiceEngine is published so that Cris dependent components can use it.
+/// Internal registry: a product of the App (<see cref="CrisDirectoryEngineAttributeImpl.CreateRegistry"/>) once the
+/// IPocoTypeSystem is available. The engine attributes of the handlers (<see cref="BaseHandlerAttributeImpl{TAttr}"/>)
+/// and of the ambient values register in it. Once closed (<see cref="Close"/>), it is the public
+/// <see cref="ICrisDirectoryServiceEngine"/> that the Cris dependent components use.
 /// </summary>
 internal sealed partial class CrisTypeRegistry : ICrisDirectoryServiceEngine
 {
@@ -92,6 +93,91 @@ internal sealed partial class CrisTypeRegistry : ICrisDirectoryServiceEngine
 
     /// <inheritdoc/>
     public bool IsAmbientServiceValueField( IPrimaryPocoField field ) => _allAmbientValueFields.Contains( field );
+
+    /// <summary>
+    /// Gets the [Sensitive] analysis of the Cris types once the registry is closed (<see cref="Close"/>).
+    /// </summary>
+    internal CrisSensitiveData? Sensitive { get; private set; }
+
+    /// <summary>
+    /// Creates an empty registry: the one of the purely unified App (it is not an App, nothing is generated for it).
+    /// </summary>
+    /// <param name="typeSystem">The Poco type system.</param>
+    /// <returns>An empty registry.</returns>
+    internal static CrisTypeRegistry CreateEmpty( IPocoTypeSystem typeSystem ) => new CrisTypeRegistry( new Dictionary<IPrimaryPocoType, CrisType>(),
+                                                                                                         [],
+                                                                                                         typeSystem,
+                                                                                                         null, null, null, null, null, null, null );
+
+    /// <summary>
+    /// Closes the registry once every handler has registered: settles the ambient values, closes the registration of
+    /// each Cris type and checks them.
+    /// </summary>
+    /// <param name="monitor">The monitor to use.</param>
+    /// <returns>True on success, false on error.</returns>
+    internal bool Close( IActivityMonitor monitor )
+    {
+        if( !CheckICommandHandlerMissingImplementations( monitor ) ) return false;
+        // Before using the CrisTypes and exposing the ICrisDirectoryServiceEngine:
+        //  - Analyze the AmbientServiceValues.
+        //  - sets, for each of them, the handler lists to an empty list if they are null (or useless because the CrisType is not handled).
+        if( !SettleAmbientValues( monitor ) ) return false;
+        Sensitive = CrisSensitiveData.Create( monitor, _allTypes );
+        if( Sensitive == null ) return false;
+        bool success = true;
+        foreach( var e in _allTypes )
+        {
+            bool isCommand = e.Kind is CrisPocoKind.Command or CrisPocoKind.CommandWithResult;
+            e.CloseRegistration( monitor );
+            CheckSafeAmbientValues( monitor, e );
+            // An endpoint only command is executed inline by its receiving endpoint: it cannot need a
+            // configured background context.
+            if( e.IsHandled
+                && typeof( ICommandEndpointOnly ).IsAssignableFrom( e.CrisPocoType.Type )
+                && e.AmbientServicesConfigurators.Count > 0 )
+            {
+                monitor.Error( $"Command '{e.PocoName}' is an ICommandEndpointOnly: it cannot have [ConfigureAmbientServices] handlers " +
+                               $"(found: {e.AmbientServicesConfigurators.Select( h => $"{h.Owner.ClassType:N}.{h.Method.Name}" ).Concatenate()})." );
+                success = false;
+            }
+            var exposure = CrisDirectoryImpl.GetExposure( e );
+            if( exposure != CrisExposure.Public )
+            {
+                if( !isCommand )
+                {
+                    monitor.Error( $"'{e.PocoName}' is an event: [Internal] and [Private] apply to commands only." );
+                    success = false;
+                }
+                else if( exposure == CrisExposure.Private && !e.IsHandled )
+                {
+                    monitor.Warn( $"Command '{e.PocoName}' is [Private] and has no command handler: it cannot be executed in this application." );
+                }
+            }
+        }
+        return success;
+    }
+
+    bool CheckICommandHandlerMissingImplementations( IActivityMonitor monitor )
+    {
+        var success = true;
+        var missingHandlers = _allTypes.Where( c => c.CommandHandler == null );
+        foreach( var c in missingHandlers )
+        {
+            if( c.ExpectedHandlerService != null )
+            {
+                if( c.CrisPocoType.ClosureInterface != null )
+                {
+                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for closed command {c.PocoName} of the closing type {c.CrisPocoType.ClosureInterface:N}." );
+                }
+                else
+                {
+                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for unclosed command {c.PocoName} of primary type {c.CrisPocoType.Type:N}." );
+                }
+                success = false;
+            }
+        }
+        return success;
+    }
 
     internal static CrisTypeRegistry? Create( IActivityMonitor monitor, IPocoTypeSystem typeSystem, IStObjEngineMap services )
     {

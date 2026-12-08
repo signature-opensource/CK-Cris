@@ -1,57 +1,30 @@
 using CK.CodeGen;
 using CK.Core;
 using CK.Cris;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 
 namespace CK.Setup.Cris;
 
 /// <summary>
-/// Code generator of the <see cref="CrisDirectory"/> service.
+/// Code generator of the <see cref="CrisDirectory"/> service (a legacy code generator): the directory of the App
+/// (<see cref="ICrisDirectoryServiceEngine"/>) is created and closed before the legacy code generation by the
+/// <see cref="CrisDirectoryEngineAttributeImpl"/>, that gives it to the legacy services.
 /// </summary>
-public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextBoundInitializer
+public partial class CrisDirectoryImpl : CSCodeGeneratorType
 {
-    // Auto registers IAmbientValues, ICrisResultError so that tests don't have to register them explicitly: registering CrisDirectory is enough.
-    void IAttributeContextBoundInitializer.Initialize( IActivityMonitor monitor, ITypeAttributesCache owner, MemberInfo m, Action<Type> alsoRegister )
-    {
-        alsoRegister( typeof( ICrisPocoPart ) );
-        alsoRegister( typeof( CK.Cris.AmbientValues.IAmbientValues ) );
-        alsoRegister( typeof( ICrisResultError ) );
-    }
-
     /// <inheritdoc />
     public override CSCodeGenerationResult Implement( IActivityMonitor monitor, Type classType, ICSCodeGenerationContext c, ITypeScope scope )
     {
         // Skips the purely unified BinPath.
         if( c.CurrentRun.ConfigurationGroup.IsUnifiedPure ) return CSCodeGenerationResult.Success;
-        // Waits for the IPocoTypeSystem.
-        return new CSCodeGenerationResult( nameof( WaitForPocoTypeSystem ) );
-    }
-
-    CSCodeGenerationResult WaitForPocoTypeSystem( IActivityMonitor monitor, ICSCodeGenerationContext c, [WaitFor] IPocoTypeSystem typeSystem )
-    {
-        using( monitor.OpenInfo( $"IPocoTypeSystem is available: discovering Cris Poco types." ) )
-        {
-            var registry = CrisTypeRegistry.Create( monitor, typeSystem, c.CurrentRun.EngineMap );
-            if( registry == null ) return CSCodeGenerationResult.Failed;
-
-            // Expose the internal CrisTypeRegistry type. Attribute handlers use it to register the handlers.
-            c.CurrentRun.ServiceContainer.Add( registry );
-            // One more step to let the attributes register their handlers.
-            // Once done, the public ICrisDirectoryServiceEngine will be published.
-            return new CSCodeGenerationResult( nameof( DoImplement ) );
-        }
-    }
-
-
-    CSCodeGenerationResult DoImplement( IActivityMonitor monitor, Type classType, ICSCodeGenerationContext c, ITypeScope scope, CrisTypeRegistry registry )
-    {
         Throw.CheckState( "Applies only to the CrisDirectory class.", classType == typeof( CrisDirectory ) );
-
-        if( !CheckICommandHandlerMissingImplementations( monitor, registry ) )
+        if( c.CurrentRun.ServiceContainer.GetService<ICrisDirectoryServiceEngine>() is not CrisTypeRegistry registry
+            || registry.Sensitive is not CrisSensitiveData sensitive )
         {
+            monitor.Error( $"The Cris directory of the App has not been created: the engine attribute [CrisDirectoryEngine] of '{classType:N}' has not been handled." );
             return CSCodeGenerationResult.Failed;
         }
 
@@ -100,48 +73,11 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
              .OpenBlock()
              .Append( "var list = new CK.Cris.ICrisPocoModel[]" ).NewLine()
              .Append( "{" ).NewLine();
-        // Before using the CrisTypes and exposing the ICrisDirectoryServiceEngine:
-        //  - Analyze the AmbientServiceValues.
-        //  - sets, for each of them, the handler lists to an empty list if they are null (or useless because the CrisType is not handled).
-        if( !registry.SettleAmbientValues( monitor ) )
-        {
-            return CSCodeGenerationResult.Failed;
-        }
-        var sensitive = CrisSensitiveData.Create( monitor, registry.CrisTypes );
-        if( sensitive == null )
-        {
-            return CSCodeGenerationResult.Failed;
-        }
-        bool success = true;
         foreach( var e in registry.CrisTypes )
         {
             bool isCommand = e.Kind is CrisPocoKind.Command or CrisPocoKind.CommandWithResult;
-            e.CloseRegistration( monitor );
-            registry.CheckSafeAmbientValues( monitor, e );
-            // An endpoint only command is executed inline by its receiving endpoint: it cannot need a
-            // configured background context.
-            if( e.IsHandled
-                && typeof( ICommandEndpointOnly ).IsAssignableFrom( e.CrisPocoType.Type )
-                && e.AmbientServicesConfigurators.Count > 0 )
-            {
-                monitor.Error( $"Command '{e.PocoName}' is an ICommandEndpointOnly: it cannot have [ConfigureAmbientServices] handlers " +
-                               $"(found: {e.AmbientServicesConfigurators.Select( h => $"{h.Owner.ClassType:N}.{h.Method.Name}" ).Concatenate()})." );
-                success = false;
-            }
             bool hasSensitiveData = sensitive.HasSensitiveData( e );
             var exposure = GetExposure( e );
-            if( exposure != CrisExposure.Public )
-            {
-                if( !isCommand )
-                {
-                    monitor.Error( $"'{e.PocoName}' is an event: [Internal] and [Private] apply to commands only." );
-                    success = false;
-                }
-                else if( exposure == CrisExposure.Private && !e.IsHandled )
-                {
-                    monitor.Warn( $"Command '{e.PocoName}' is [Private] and has no command handler: it cannot be executed in this application." );
-                }
-            }
             var classScope = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoFactoryClass( e.CrisPocoType ) );
             using( classScope.Region() )
             {
@@ -227,16 +163,9 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
             }
             scope.Append( p.FullName ).Append( "._factory," ).NewLine();
         }
-        if( !success )
-        {
-            return CSCodeGenerationResult.Failed;
-        }
         scope.Append( "};" ).NewLine()
              .Append( "return list;" )
              .CloseBlock();
-
-        // Expose the public ICrisDirectoryServiceEngine.
-        c.CurrentRun.ServiceContainer.Add<ICrisDirectoryServiceEngine>( registry );
 
         return CSCodeGenerationResult.Success;
     }
@@ -255,7 +184,7 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
 
     // The most restrictive exposure declared by the interfaces of the family or by its parts (computed here, at setup:
     // the runtime never uses reflection for it).
-    static CrisExposure GetExposure( CrisType e )
+    internal static CrisExposure GetExposure( CrisType e )
     {
         var p = e.CrisPocoType;
         var exposure = CrisExposure.Public;
@@ -266,27 +195,5 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType, IAttributeContextB
             if( t.IsDefined( typeof( InternalAttribute ), false ) ) exposure = CrisExposure.Internal;
         }
         return exposure;
-    }
-
-    static bool CheckICommandHandlerMissingImplementations( IActivityMonitor monitor, CrisTypeRegistry registry )
-    {
-        var success = true;
-        var missingHandlers = registry.CrisTypes.Where( c => c.CommandHandler == null );
-        foreach( var c in missingHandlers )
-        {
-            if( c.ExpectedHandlerService != null )
-            {
-                if( c.CrisPocoType.ClosureInterface != null )
-                {
-                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for closed command {c.PocoName} of the closing type {c.CrisPocoType.ClosureInterface:N}." );
-                }
-                else
-                {
-                    monitor.Error( $"Service '{c.ExpectedHandlerService.ClassType:N}' must implement a command handler method for unclosed command {c.PocoName} of primary type {c.CrisPocoType.Type:N}." );
-                }
-                success = false;
-            }
-        }
-        return success;
     }
 }

@@ -1,28 +1,19 @@
 using CK.Core;
 using CK.Cris;
-using System;
+using CK.Engine.ReaDI;
 using System.Reflection;
 
 namespace CK.Setup.Cris;
 
-sealed class IncomingValidatorAttributeImpl : BaseHandlerAttributeImpl
+[ReaDI]
+sealed class IncomingValidatorAttributeImpl : BaseHandlerAttributeImpl<IncomingValidatorAttribute>
 {
-    readonly IncomingValidatorAttribute _a;
-
-    public IncomingValidatorAttributeImpl( IncomingValidatorAttribute a, Type t, MethodInfo m )
-        : base( t, m )
+    private protected override void DoRegister( IActivityMonitor monitor,
+                                                IStObjMap engineMap,
+                                                CrisTypeRegistry registry,
+                                                IStObjFinalClass impl,
+                                                MethodInfo method )
     {
-        _a = a;
-    }
-
-    private protected override CSCodeGenerationResult DoImplement( IActivityMonitor monitor,
-                                                                   IStObjMap engineMap,
-                                                                   CrisTypeRegistry crisTypeRegistry,
-                                                                   IStObjFinalClass impl,
-                                                                   MethodInfo method )
-    {
-        return crisTypeRegistry.RegisterMultiTargetHandler( monitor, MultiTargetHandlerKind.IncomingValidator, engineMap, impl!, method, _a.FileName, _a.LineNumber )
-                ? CSCodeGenerationResult.Success
-                : CSCodeGenerationResult.Failed;
+        registry.RegisterMultiTargetHandler( monitor, MultiTargetHandlerKind.IncomingValidator, engineMap, impl, method, Attribute.FileName, Attribute.LineNumber );
     }
 }

@@ -160,7 +160,7 @@ public sealed partial class CrisType
             _incomingValidators ??= MultiTargetHandlerList._empty;
             if( _commandHandler == null )
             {
-                monitor.Warn( $"Command '{_crisPocoType.ExternalOrCSharpName}' is not handled. Forgetting {_handlingValidators?.Count ?? 0} validator, {_ambientServicesConfigurators?.Count ?? 0} ambient service configurators, {_ambientServicesRestorers?.Count ?? 0} ambient service restorers and {_postHandlers?.Count ?? 0} post handlers." );
+                monitor.Info( $"Command '{_crisPocoType.ExternalOrCSharpName}' is not handled. Forgetting {_handlingValidators?.Count ?? 0} validator, {_ambientServicesConfigurators?.Count ?? 0} ambient service configurators, {_ambientServicesRestorers?.Count ?? 0} ambient service restorers and {_postHandlers?.Count ?? 0} post handlers." );
                 _handlingValidators = MultiTargetHandlerList._empty;
                 _ambientServicesConfigurators = MultiTargetHandlerList._empty;
                 _ambientServicesRestorers = MultiTargetHandlerList._empty;
