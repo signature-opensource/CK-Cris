@@ -21,12 +21,12 @@ namespace CK.Setup.Cris;
 sealed class CrisDirectoryEngineAttributeImpl : EngineAttributeImpl<ICachedType, CrisDirectoryEngineAttribute>
 {
     /// <summary>
-    /// Discovers the commands and the events of the App. The purely unified App is not an App: its registry is empty.
+    /// Discovers the commands and the events of the App. The purely unified App never has one: it holds the IPoco and
+    /// the real objects only (the handlers of its real objects register nothing, see <see cref="BaseHandlerAttributeImpl{TAttr}"/>).
     /// </summary>
     [ReaDI]
     public CrisTypeRegistry? CreateRegistry( IActivityMonitor monitor, AppGenContext app, IPocoTypeSystem typeSystem, LegacyEngineMap map )
     {
-        if( app.IsUnifiedPure ) return CrisTypeRegistry.CreateEmpty( typeSystem );
         using( monitor.OpenInfo( "Discovering Cris Poco types." ) )
         {
             return CrisTypeRegistry.Create( monitor, typeSystem, map.EngineMap );
@@ -40,7 +40,6 @@ sealed class CrisDirectoryEngineAttributeImpl : EngineAttributeImpl<ICachedType,
     public ICrisDirectoryServiceEngine? Close( IActivityMonitor monitor, AppGenContext app, Closed<CrisTypeRegistry> closed )
     {
         var registry = closed.Value;
-        if( app.IsUnifiedPure ) return registry;
         return registry.Close( monitor ) ? registry : null;
     }
 
@@ -59,7 +58,6 @@ sealed class CrisDirectoryEngineAttributeImpl : EngineAttributeImpl<ICachedType,
     [ReaDI]
     public void Emit( IActivityMonitor monitor, AppGenContext app, ICrisDirectoryServiceEngine directory, LegacyEngineMap map, LegacyAppCode legacy )
     {
-        if( app.IsUnifiedPure ) return;
         CrisDirectoryCode.Generate( monitor, app.Code.Global, legacy.RootType, (CrisTypeRegistry)directory, map.PocoStubs );
     }
 }

@@ -16,13 +16,13 @@ abstract class BaseHandlerAttributeImpl<TAttr> : EngineAttributeImpl<CachedMetho
     where TAttr : EngineAttribute
 {
     /// <summary>
-    /// Registers the handler method in the registry of the App.
+    /// Registers the handler method in the registry of the App. An App without <see cref="CK.Cris.CrisDirectory"/> has no
+    /// registry: nothing is registered (the purely unified App holds the real objects, never the directory).
     /// </summary>
     [ReaDI]
-    public void Register( IActivityMonitor monitor, AppGenContext app, CrisTypeRegistry registry, LegacyEngineMap map )
+    public void Register( IActivityMonitor monitor, AppGenContext app, LegacyEngineMap map, CrisTypeRegistry? registry = null )
     {
-        // The purely unified App is not an App: its registry is empty.
-        if( app.IsUnifiedPure ) return;
+        if( registry == null ) return;
         var type = DecoratedItem.DeclaringType.Type;
         var method = DecoratedItem.MethodInfo;
         IStObjFinalClass? impl = map.EngineMap.ToLeaf( type );

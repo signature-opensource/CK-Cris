@@ -14,13 +14,13 @@ namespace CK.Setup.Cris;
 sealed class AmbientServiceValueAttributeImpl : EngineAttributeImpl<CachedProperty, AmbientServiceValueAttribute>
 {
     /// <summary>
-    /// Registers the ambient value in the registry of the App.
+    /// Registers the ambient value in the registry of the App. An App without <see cref="CK.Cris.CrisDirectory"/> has no
+    /// registry: nothing is registered (the purely unified App holds the IPoco, never the directory).
     /// </summary>
     [ReaDI]
-    public void Register( IActivityMonitor monitor, AppGenContext app, CrisTypeRegistry crisTypeRegistry )
+    public void Register( IActivityMonitor monitor, AppGenContext app, CrisTypeRegistry? crisTypeRegistry = null )
     {
-        // The purely unified App is not an App: its registry is empty.
-        if( app.IsUnifiedPure ) return;
+        if( crisTypeRegistry == null ) return;
         var type = DecoratedItem.DeclaringType.Type;
         var prop = DecoratedItem.PropertyInfo;
         if( crisTypeRegistry.CrisPocoType == null )

@@ -100,16 +100,6 @@ internal sealed partial class CrisTypeRegistry : ICrisDirectoryServiceEngine
     internal CrisSensitiveData? Sensitive { get; private set; }
 
     /// <summary>
-    /// Creates an empty registry: the one of the purely unified App (it is not an App, nothing is generated for it).
-    /// </summary>
-    /// <param name="typeSystem">The Poco type system.</param>
-    /// <returns>An empty registry.</returns>
-    internal static CrisTypeRegistry CreateEmpty( IPocoTypeSystem typeSystem ) => new CrisTypeRegistry( new Dictionary<IPrimaryPocoType, CrisType>(),
-                                                                                                         [],
-                                                                                                         typeSystem,
-                                                                                                         null, null, null, null, null, null, null );
-
-    /// <summary>
     /// Closes the registry once every handler has registered: settles the ambient values, closes the registration of
     /// each Cris type and checks them.
     /// </summary>

@@ -1,4 +1,5 @@
 using CK.Core;
+using CK.Setup;
 using CK.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -59,6 +60,39 @@ public class CrisDirectoryTests
 
     public interface ICmdNoWay : IEvent, ICommand<int>
     {
+    }
+
+    public class RealObjectHandler : IRealObject
+    {
+        [CommandHandler]
+        public void Handle( ITestCommand command ) { }
+    }
+
+    public class AnotherRealObject : IRealObject
+    {
+    }
+
+    [Test]
+    public async Task the_handlers_of_a_real_object_are_ignored_in_the_purely_unified_App_Async()
+    {
+        // No BinPath holds all the real objects: the purely unified App holds the real objects of both, not the
+        // CrisDirectory (a singleton): it has no Cris directory, its handlers register nothing.
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITestCommand ), typeof( RealObjectHandler ) );
+        var second = new BinPathConfiguration
+        {
+            Name = "Second",
+            Path = configuration.FirstBinPath.Path,
+            ProjectPath = configuration.FirstBinPath.ProjectPath,
+            CompileOption = CompileOption.None,
+            GenerateSourceFiles = false
+        };
+        second.Types.Add( typeof( AnotherRealObject ) );
+        configuration.AddBinPath( second );
+        await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
+        var d = auto.Services.GetRequiredService<CrisDirectory>();
+        d.CrisPocoModels.Count.ShouldBe( 1 );
+        d.CrisPocoModels[0].Handlers.Length.ShouldBe( 1 );
     }
 
     [Test]
