@@ -1,7 +1,6 @@
 using CK.CodeGen;
 using CK.Core;
 using CK.Cris;
-using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,28 +8,27 @@ using System.Linq;
 namespace CK.Setup.Cris;
 
 /// <summary>
-/// Code generator of the <see cref="CrisDirectory"/> service (a legacy code generator): the directory of the App
-/// (<see cref="ICrisDirectoryServiceEngine"/>) is created and closed before the legacy code generation by the
-/// <see cref="CrisDirectoryEngineAttributeImpl"/>, that gives it to the legacy services.
+/// The code of the <see cref="CrisDirectory"/> of an App (see <see cref="CrisDirectoryEngineAttributeImpl.Emit"/>): the
+/// handler descriptors, the Cris members of the Poco classes and of their factories (the models), and the creation of
+/// the directory with its models, provided to the services before anyone gets it.
 /// </summary>
-public partial class CrisDirectoryImpl : CSCodeGeneratorType
+static class CrisDirectoryCode
 {
-    /// <inheritdoc />
-    public override CSCodeGenerationResult Implement( IActivityMonitor monitor, Type classType, ICSCodeGenerationContext c, ITypeScope scope )
-    {
-        // Skips the purely unified BinPath.
-        if( c.CurrentRun.ConfigurationGroup.IsUnifiedPure ) return CSCodeGenerationResult.Success;
-        Throw.CheckState( "Applies only to the CrisDirectory class.", classType == typeof( CrisDirectory ) );
-        if( c.CurrentRun.ServiceContainer.GetService<ICrisDirectoryServiceEngine>() is not CrisTypeRegistry registry
-            || registry.Sensitive is not CrisSensitiveData sensitive )
-        {
-            monitor.Error( $"The Cris directory of the App has not been created: the engine attribute [CrisDirectoryEngine] of '{classType:N}' has not been handled." );
-            return CSCodeGenerationResult.Failed;
-        }
+    const string _configureServices = "void RealObjectConfigureServices( in StObjContextRoot.ServiceRegister register )";
 
-        scope.Workspace.Global.FindOrCreateNamespace( "CK.Cris" )
-                               .CreateType( "sealed class CrisHandlerDescriptor : CK.Cris.ICrisPocoModel.IHandler" )
-                               .Append( """
+    internal static bool Generate( IActivityMonitor monitor, INamespaceScope global, ITypeScope root, CrisTypeRegistry registry, PocoStubs stubs )
+    {
+        Throw.DebugAssert( registry.Sensitive != null );
+        var sensitive = registry.Sensitive;
+        var configure = root.FindFunction( _configureServices, analyzeHeader: true );
+        if( configure == null )
+        {
+            monitor.Error( $"The legacy engine generated no '{_configureServices}': the CrisDirectory can't be provided." );
+            return false;
+        }
+        global.FindOrCreateNamespace( "CK.Cris" )
+              .CreateType( "sealed class CrisHandlerDescriptor : CK.Cris.ICrisPocoModel.IHandler" )
+              .Append( """
                                         public CrisHandlerDescriptor( IStObjFinalClass type,
                                                                       string methodName,
                                                                       Type[] parameters,
@@ -65,20 +63,20 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType
 
                                         public int LineNumber { get; }
                                         """ );
-        using var scopeRegion = scope.Region();
-
-        scope.Append( "public " ).Append( scope.Name ).Append( "() : base( CreateCommands() ) {}" ).NewLine();
-
-        scope.Append( "static IReadOnlyList<CK.Cris.ICrisPocoModel> CreateCommands()" )
-             .OpenBlock()
-             .Append( "var list = new CK.Cris.ICrisPocoModel[]" ).NewLine()
-             .Append( "{" ).NewLine();
+        // The directory is created with its models by its private constructor.
+        const string directory = "global::CK.Cris.CrisDirectory";
+        const string models = "global::System.Collections.Generic.IReadOnlyList<global::CK.Cris.ICrisPocoModel>";
+        root.Append( "[global::System.Runtime.CompilerServices.UnsafeAccessor( global::System.Runtime.CompilerServices.UnsafeAccessorKind.Constructor )]" ).NewLine()
+            .Append( "static extern " ).Append( directory ).Append( " NewCrisDirectory( " ).Append( models ).Append( " models );" ).NewLine();
+        var provide = root.CreateFunction( "void ProvideCrisDirectory( in StObjContextRoot.ServiceRegister register )" );
+        provide.Append( "var models = new global::CK.Cris.ICrisPocoModel[]" ).NewLine()
+               .Append( "{" ).NewLine();
         foreach( var e in registry.CrisTypes )
         {
             bool isCommand = e.Kind is CrisPocoKind.Command or CrisPocoKind.CommandWithResult;
             bool hasSensitiveData = sensitive.HasSensitiveData( e );
             var exposure = GetExposure( e );
-            var classScope = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoFactoryClass( e.CrisPocoType ) );
+            var classScope = global.FindOrCreateAutoImplementedClass( monitor, stubs.GetPocoFactoryClass( e.CrisPocoType ) );
             using( classScope.Region() )
             {
                 classScope.Definition.BaseTypes.Add( new ExtendedTypeName( isCommand ? "CK.Cris.ICrisCommandModel" : "CK.Cris.ICrisPocoModel" ) );
@@ -150,7 +148,7 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType
             }
 
             // The CrisPocoModel is the _factory field.
-            var p = scope.Namespace.FindOrCreateAutoImplementedClass( monitor, c.Assembly.GetPocoStubs().GetPocoClass( e.CrisPocoType ) );
+            var p = global.FindOrCreateAutoImplementedClass( monitor, stubs.GetPocoClass( e.CrisPocoType ) );
             p.GeneratedByComment().NewLine();
             if( isCommand )
             {
@@ -161,13 +159,12 @@ public partial class CrisDirectoryImpl : CSCodeGeneratorType
             {
                 p.Append( "public CK.Cris.ICrisPocoModel CrisPocoModel => _factory;" ).NewLine();
             }
-            scope.Append( p.FullName ).Append( "._factory," ).NewLine();
+            provide.Append( p.FullName ).Append( "._factory," ).NewLine();
         }
-        scope.Append( "};" ).NewLine()
-             .Append( "return list;" )
-             .CloseBlock();
-
-        return CSCodeGenerationResult.Success;
+        provide.Append( "};" ).NewLine()
+               .Append( "EndpointHelper.ProvideInstance( in register, typeof( " ).Append( directory ).Append( " ), NewCrisDirectory( models ) );" ).NewLine();
+        configure.CreatePart( top: true ).Append( "ProvideCrisDirectory( in register );" ).NewLine();
+        return true;
     }
 
     // Bit i is set when the parameter i has a default value (an optional service, see VariableCachedServices). Computed

@@ -140,7 +140,7 @@ internal sealed partial class CrisTypeRegistry : ICrisDirectoryServiceEngine
                                $"(found: {e.AmbientServicesConfigurators.Select( h => $"{h.Owner.ClassType:N}.{h.Method.Name}" ).Concatenate()})." );
                 success = false;
             }
-            var exposure = CrisDirectoryImpl.GetExposure( e );
+            var exposure = CrisDirectoryCode.GetExposure( e );
             if( exposure != CrisExposure.Public )
             {
                 if( !isCommand )
