@@ -41,7 +41,8 @@ products of the App:
 1. `CreateRegistry` waits for the `IPocoTypeSystem` (a Cris command *is* a Poco: nothing can be
    discovered before) and the legacy map of the App, and returns the internal
    [`CrisTypeRegistry`](CrisTypeRegistry.cs): the commands and events of the App;
-2. the handler and ambient value attributes register in it (each one takes the registry);
+2. the handler and ambient value attributes register in it (each one takes the registry, an optional
+   product: an App without `CrisDirectory` has none, they register nothing);
 3. `Close` takes the `Closed<CrisTypeRegistry>`, called once every registration is done: it settles the
    ambient values, closes the registration of each type and makes the checks. The result is the public
    `ICrisDirectoryServiceEngine`;
@@ -49,10 +50,23 @@ products of the App:
    receiver find it in their services when the legacy code generation starts;
 5. `Emit`, once the legacy code is generated (`LegacyAppCode`), writes the directory
    ([`CrisDirectoryCode`](CrisDirectoryCode.cs)): the handler descriptors, the Cris members of the Poco
-   classes and of their factories (the models), and the creation of the `CrisDirectory` with its models.
+   classes and of their factories (the models), and the creation of the `CrisDirectory` with its models;
+6. `CreateDescription` returns the [`CrisDescription`](CrisDescription.cs) of the App (public: the
+   engines complete it, CK.Cris.AspNet.Engine sets the `"Route"` of the commands), and `Describe`, once
+   it is closed, adds it to the `AppDescription` as the section `"Cris"`: the App builder writes it in
+   the `architecture.json` of the host and its tables ("The Cris commands") in its `architecture.md`.
 
-The purely unified App (a multi-BinPath build) is not an App: its registry is empty and its attributes
-register nothing.
+The purely unified App (a multi-BinPath build) holds the real objects and the IPoco, never the
+`CrisDirectory` (a singleton): it has no registry, the handlers of its real objects register nothing.
+
+**The description of the App** (`"Cris"`): the commands (`"Commands"`) and the events (`"Events"`),
+ordered by name. A command: `"Name"`, `"Kind"`, `"Exposure"`, `"Result"` (a command with a result),
+`"Sensitive"`, `"AmbientValues"`, `"Handler"` (`{ "Type", "Method" }`: the owner class and the method,
+null when the App doesn't handle it), `"IncomingValidators"`, `"HandlingValidators"`, `"Configurators"`,
+`"Restorers"`, `"PostHandlers"` (each `"Type.Method"`), and `"Route"` when the App has the
+`CrisAspNetService`. An event: `"Name"`, `"Kind"`, `"Exposure"`, `"Sensitive"`, `"Handlers"`. Never a file
+or a line of the build machine. A command that the App doesn't handle is an Info of the build (the
+description says it: a remote may handle it).
 
 `CrisDirectory` is a sealed class: a public empty constructor for the legacy collector, a private one
 with the models that the generated code calls (an `[UnsafeAccessor]`) to provide the instance of the App
