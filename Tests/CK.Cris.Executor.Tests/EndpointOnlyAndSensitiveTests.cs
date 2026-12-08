@@ -171,6 +171,7 @@ public class EndpointOnlyAndSensitiveTests
                                               typeof( CrisCultureService ),
                                               typeof( NormalizedCultureInfo ),
                                               typeof( IEndpointCultureCommand ),
+                                              typeof( ICultureAmbientValues ),
                                               typeof( EndpointCultureHandler ) );
         using( TestHelper.Monitor.CollectTexts( out var texts ) )
         {

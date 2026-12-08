@@ -125,6 +125,7 @@ public class InlineExecutionTests
         NormalizedCultureInfo.EnsureNormalizedCultureInfo( "fr" );
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         configuration.FirstBinPath.Types.Add( typeof( ICultureCommand ),
+                                              typeof( ICultureAmbientValues ),
                                               typeof( Handlers ),
                                               typeof( IOuterCommand ),
                                               typeof( IInlineCommand ),
@@ -152,6 +153,7 @@ public class InlineExecutionTests
         NormalizedCultureInfo.EnsureNormalizedCultureInfo( "fr" );
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         configuration.FirstBinPath.Types.Add( typeof( ICultureCommand ),
+                                              typeof( ICultureAmbientValues ),
                                               typeof( Handlers ),
                                               typeof( IOuterCommand ),
                                               typeof( IInlineCommand ),
@@ -181,6 +183,7 @@ public class InlineExecutionTests
         NormalizedCultureInfo.EnsureNormalizedCultureInfo( "fr" );
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
         configuration.FirstBinPath.Types.Add( typeof( ICultureCommand ),
+                                              typeof( ICultureAmbientValues ),
                                               typeof( Handlers ),
                                               typeof( IOuterCommand ),
                                               typeof( IInlineCommand ),

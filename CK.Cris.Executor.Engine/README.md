@@ -18,9 +18,10 @@ var crisEngineService = c.CurrentRun.ServiceContainer.GetService<ICrisDirectoryS
 if( crisEngineService == null ) return CSCodeGenerationResult.Retry;
 ```
 
-`Retry` rather than failure is the ordering mechanism: `CK.Cris.Engine` publishes
-`ICrisDirectoryServiceEngine` only at the very end of its own multi-step run, and these two generators
-are re-run afterwards. Neither declares a dependency on that ordering - they just retry.
+The service is always there: `CK.Cris.Engine` builds and closes the directory of the App before the
+legacy code generation and gives it to its services (`LegacyServices`). The `Retry` is a leftover of the
+time when the directory was published at the end of a multi-pass legacy generation; these two generators
+stay legacy until the engine can implement an abstract auto service.
 
 The assertion is there because a `ContextBoundDelegation` string is not type-checked. The two use
 different guards - `Throw.CheckState` in the executor, `Throw.CheckArgument` in the receiver - for the

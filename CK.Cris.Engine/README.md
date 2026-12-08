@@ -10,51 +10,53 @@ generators.
 
 ## It is reached by name, not by reference.
 
-The seven handler attributes of `CK.Cris`, plus `[AmbientServiceValue]`, are a
-`ContextBoundDelegationAttribute` carrying a string:
+The seven handler attributes of `CK.Cris`, plus `[AmbientServiceValue]`, are `EngineAttribute`s carrying
+a string:
 
 ```csharp
 : base( "CK.Setup.Cris.CommandHandlerAttributeImpl, CK.Cris.Engine" )
 ```
 
 The types in [`AttributeImpl/`](AttributeImpl) are the other end of those eight strings, plus
-[`BaseHandlerAttributeImpl`](AttributeImpl/BaseHandlerAttributeImpl.cs), the base of all seven handler
-implementations. Two more name-couplings exist beside the attributes:
-`[assembly: RequiredEngine( "CK.Cris.Engine" )]` on `CK.Cris`, and the `ContextBoundDelegation` on
-`CrisDirectory` itself, which is the entry point the next section describes. None of them is a
-reference: the declarations compile against nothing, and this assembly is resolved only when a setup
-runs. An application that ships the declarations without the engine gets no
-generated code and no handlers, silently.
+[`BaseHandlerAttributeImpl<TAttr>`](AttributeImpl/BaseHandlerAttributeImpl.cs), the base of the seven
+handler implementations. `CrisDirectory` carries the ninth one, `[CrisDirectoryEngine]`, the entry point
+that the next section describes, and `[assembly: RequiredEngine( "CK.Cris.Engine" )]` on `CK.Cris` makes
+a build without this engine fail. None of them is a reference: the declarations compile against nothing,
+and this assembly is resolved only when a setup runs.
 
-## `CrisDirectoryImpl` waits for the Poco type system, then registers everything.
+The implementations are ReaDI handlers (see
+[CK.Engine.ReaDI](https://github.com/signature-opensource/CK-Engine/blob/stable/CK.Engine.ReaDI/README.md)):
+one handler object per decorated method or property, called in every App that contains the type that
+declares it **or a type that inherits it**. A `[CommandHandler]` declared on a base class or on an
+interface of an auto service is therefore registered when only the specialized class is in the App, and
+an `[AmbientServiceValue]` of a part applies to the commands that mix it in. Its owner is the final class
+of the declaring type (`IStObjMap.ToLeaf`). An engine attribute on a member that is not public is an
+error (it would never be handled).
 
-[`CrisDirectoryImpl`](CrisDirectoryImpl.cs) is the entry point, and its `Implement` does almost
-nothing:
+## `CrisDirectoryEngineAttributeImpl` builds the directory of each App, in this order.
 
-```csharp
-// Skips the purely unified BinPath.
-if( c.CurrentRun.ConfigurationGroup.IsUnifiedPure ) return CSCodeGenerationResult.Success;
-// Waits for the IPocoTypeSystem.
-return new CSCodeGenerationResult( nameof( WaitForPocoTypeSystem ) );
-```
+[`CrisDirectoryEngineAttributeImpl`](CrisDirectoryEngineAttributeImpl.cs) makes the order explicit, as
+products of the App:
 
-The deferral is structural: a Cris command *is* a Poco, so nothing can be discovered before the Poco
-type system exists. `WaitForPocoTypeSystem` adds the internal `CrisTypeRegistry` and then defers once
-more - its own comment: *"One more step to let the attributes register their handlers. Once done, the
-public ICrisDirectoryServiceEngine will be published."* The publication is the last statement of
-`DoImplement`, after the ambient values have been settled and everything emitted, so a generator that
-asks for the service too early gets null and must retry.
+1. `CreateRegistry` waits for the `IPocoTypeSystem` (a Cris command *is* a Poco: nothing can be
+   discovered before) and the legacy map of the App, and returns the internal
+   [`CrisTypeRegistry`](CrisTypeRegistry.cs): the commands and events of the App;
+2. the handler and ambient value attributes register in it (each one takes the registry);
+3. `Close` takes the `Closed<CrisTypeRegistry>`, called once every registration is done: it settles the
+   ambient values, closes the registration of each type and makes the checks. The result is the public
+   `ICrisDirectoryServiceEngine`;
+4. `Publish` gives it to the legacy code generators of the App (`LegacyServices`): they find it in their
+   services when the legacy code generation starts, without a retry.
 
-It also registers three types on its own behalf, through `IAttributeContextBoundInitializer`:
+The purely unified App (a multi-BinPath build) is not an App: its registry is empty and its attributes
+register nothing.
 
-```csharp
-alsoRegister( typeof( ICrisPocoPart ) );
-alsoRegister( typeof( CK.Cris.AmbientValues.IAmbientValues ) );
-alsoRegister( typeof( ICrisResultError ) );
-```
+[`CrisDirectoryImpl`](CrisDirectoryImpl.cs) is still a legacy code generator (the `ContextBoundDelegation`
+on `CrisDirectory`): it emits the directory and the Cris members of the Poco classes from the closed
+directory.
 
-The comment gives the reason - *"so that tests don't have to register them explicitly: registering
-`CrisDirectory` is enough"* - and it is a load-bearing convenience: a test that registers only
+`CrisDirectory` also registers three types on its own behalf, with
+`[AlsoRegisterType<ICrisPocoPart, IAmbientValues, ICrisResultError>]`: a test that registers only
 `CrisDirectory` still gets a working error type and ambient values Poco.
 
 ## `CrisType` is the discovered model, and it is stricter than the runtime one.
@@ -69,8 +71,8 @@ exposes a flat `Handlers` array at runtime, this separates them by kind:
 The registration methods accept handlers without filtering much on the kind of type:
 `AddMultiTargetHandler` only drops (with a warning) a `[LocalEventHandler]` on a type that is not a
 local event.
-The rule by kind lives in [`CrisType.CloseRegistration`](CrisType.cs), which runs once per type, from
-`CrisDirectoryImpl`, immediately before emission, and **empties handler lists by kind**:
+The rule by kind lives in [`CrisType.CloseRegistration`](CrisType.cs), which runs once per type, when the
+registry is closed, and **empties handler lists by kind**:
 
 | Handler | Command | Local event | Caller-only event |
 |---------|---------|--------------|-------------------|
@@ -88,10 +90,11 @@ The validators-on-an-unhandled-command case is deliberate and the code says why:
 > Whether the command is handled or not is not the problem of the incoming validators: this enables
 > `RawCrisReceiver` to be used in a "relay" gateway.
 
-**Three places warn, not one.** Besides the *"will never be called"* of a `[LocalEventHandler]` on a
-type that is not a local event, `CloseRegistration` warns for an unhandled command:
+**Three places tell it.** Besides the *"will never be called"* warning of a `[LocalEventHandler]` on a
+type that is not a local event, `CloseRegistration` logs an info for an unhandled command (an App may
+receive commands that another party handles):
 *"Command '...' is not handled. Forgetting N validator, N ambient service configurators, N ambient
-service restorers and N post handlers."*, and for an unhandled local event: *"Local event '...' is
+service restorers and N post handlers."*, and warns for an unhandled local event: *"Local event '...' is
 not handled. Forgetting N ambient service configurators and N ambient service restorers."* The
 "Forgetting" messages are the ones to grep for when a handler silently does nothing.
 
@@ -144,5 +147,7 @@ emit service resolution once per generated method rather than per handler call.
 ## Requires.
 
 - `CK.Cris`, the declarations it interprets.
-- `CK.StObj.Runtime` for `CSCodeGeneratorType`, the engine map and the attribute infrastructure.
+- `CK.Engine` for the ReaDI handlers (`EngineAttributeImpl`, `AppGenContext`) and the products of the
+  legacy engine (`LegacyEngineMap`, `LegacyServices`).
+- `CK.StObj.Runtime` for `CSCodeGeneratorType` and the engine map.
 - `CK.CodeGen` for the emitted C#.

@@ -77,6 +77,7 @@ public class SessionCommandsTests
         typeof( RawCrisReceiver ),
         typeof( CrisDirectory ),
         typeof( ICrisResultError ),
+        typeof( CK.Auth.IAuthAmbientValues ),
         typeof( IBasicLoginCommand ),
         typeof( IStartLoginCommand ),
         typeof( IWeakLoginCommand ),
