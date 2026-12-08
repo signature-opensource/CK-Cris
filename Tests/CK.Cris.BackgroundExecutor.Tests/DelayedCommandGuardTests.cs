@@ -85,7 +85,6 @@ public class DelayedCommandGuardTests
                                               typeof( Handlers ),
                                               typeof( ExecutedEventHandler ),
                                               typeof( IDelayedCommand ),
-                                              typeof( CK.Auth.IAuthAmbientValues ),
                                               typeof( IDelayedCommandExecutedEvent ),
                                               typeof( GuardedDelayedCommandService ),
                                               typeof( CrisBackgroundExecutorService ),

@@ -107,7 +107,6 @@ public class DelayedCommandTests
                                               typeof( Handlers ),
                                               typeof( ExecutedEventHandler ),
                                               typeof( IDelayedCommand ),
-                                              typeof( CK.Auth.IAuthAmbientValues ),
                                               typeof( IDelayedCommandExecutedEvent ),
                                               typeof( TestDelayedCommandService ),
                                               typeof( CrisBackgroundExecutorService ),

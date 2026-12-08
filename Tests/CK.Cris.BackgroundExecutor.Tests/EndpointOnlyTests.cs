@@ -46,7 +46,6 @@ public class EndpointOnlyTests
         configuration.FirstBinPath.Types.Add( typeof( IEndpointCommand ),
                                               typeof( EndpointHandler ),
                                               typeof( IDelayedCommand ),
-                                              typeof( CK.Auth.IAuthAmbientValues ),
                                               typeof( CrisDelayedCommandService ),
                                               typeof( CrisBackgroundExecutorService ),
                                               typeof( RawCrisReceiver ) );

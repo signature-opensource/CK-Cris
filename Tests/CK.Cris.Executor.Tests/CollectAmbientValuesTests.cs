@@ -185,7 +185,6 @@ public class CollectAmbientValuesTests
                                               typeof( CrisCultureService ),
                                               typeof( NormalizedCultureInfo ),
                                               typeof( ICultureCommand ),
-                                              typeof( ICultureAmbientValues ),
                                               typeof( FakeCommandHandler ) );
         await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
         auto.Services.GetRequiredService<IEnumerable<IHostedService>>().ShouldHaveSingleItem( "Required to initialize the Global Service Provider." );
