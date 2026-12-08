@@ -96,6 +96,27 @@ public class CrisDirectoryTests
         d.CrisPocoModels[0].Handlers.Length.ShouldBe( 1 );
     }
 
+    [Test]
+    public async Task a_handler_brings_the_CrisDirectory_Async()
+    {
+        // The App lists single types: the handler of RealObjectHandler brings the CrisDirectory ([AlsoRegisterType] of
+        // its attribute class).
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( ITestCommand ), typeof( RealObjectHandler ) );
+        await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
+        var d = auto.Services.GetRequiredService<CrisDirectory>();
+        d.CrisPocoModels.ShouldHaveSingleItem().Handlers.Length.ShouldBe( 1 );
+    }
+
+    [Test]
+    public async Task excluding_the_CrisDirectory_of_an_App_with_a_handler_is_an_error_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( ITestCommand ), typeof( RealObjectHandler ) );
+        configuration.FirstBinPath.ExcludedTypes.Add( typeof( CrisDirectory ) );
+        await configuration.GetFailedAutomaticServicesAsync( "but 'CK.Cris.Tests.CrisDirectoryTests.RealObjectHandler' requires it (" );
+    }
+
     [Internal]
     public interface INotHandledCommand : ICommand<int>
     {
