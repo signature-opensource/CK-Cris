@@ -12,6 +12,7 @@
     <Project Path="Tests/CK.Cris.Executor.Tests/CK.Cris.Executor.Tests.csproj" />
     <Project Path="Tests/CK.Cris.Tests/CK.Cris.Tests.csproj" />
   </Folder>
+  <Project Path="CK.Cris.Auth/CK.Cris.Auth.csproj" />
   <Project Path="CK.Cris.Authentication.Basic/CK.Cris.Authentication.Basic.csproj" />
   <Project Path="CK.Cris.Authentication.Passkey/CK.Cris.Authentication.Passkey.csproj" />
   <Project Path="CK.Cris.Authentication.Weak/CK.Cris.Authentication.Weak.csproj" />
