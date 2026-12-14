@@ -28,7 +28,7 @@ public sealed class CrisExecutionHostConfiguration : IConfigurableSingletonAutoS
 - **The configured value is set at start by the generated code of the App**, with or without this package: the
   configurable singleton is created, configured and registered before anyone gets it.
 - **The path of a run value** is the name of its configurable type, then its path in the model:
-  `CrisExecutionHost:ParallelRunnerCount`, the same in the App's `ckonf.json`
+  `CrisExecutionHost:ParallelRunnerCount`, the same in the App's `ckonf.jsonc`
   (`"CrisExecutionHost": { "ParallelRunnerCount": 4 }`, or `Defaults:App` of the central one for every App) and in
   the host's `appsettings.json`. It is restricted by a `"$LOCK"` like any value
   (`"$LOCK": { "CrisExecutionHost:ParallelRunnerCount": "Init" }`): restricted to `Init`, it is configured at start,

@@ -8,7 +8,7 @@ namespace CK.Cris;
 /// The "CrisExecutionHost" configurable singleton of an App: the configuration of its <see cref="CrisExecutionHost"/>.
 /// <para>
 /// It is configured by the root key <c>"CrisExecutionHost"</c> of the App (it is its own configuration model), in the
-/// App's "ckonf.json" and in the host's configuration:
+/// App's "ckonf.jsonc" and in the host's configuration:
 /// <code>
 /// "CrisExecutionHost": { "ParallelRunnerCount": 4 }
 /// </code>
