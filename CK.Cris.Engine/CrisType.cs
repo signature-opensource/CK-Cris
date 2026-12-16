@@ -104,6 +104,13 @@ public sealed partial class CrisType
     public CrisPocoKind Kind => _kind;
 
     /// <summary>
+    /// Gets the exposure of this command or event: <see cref="CrisExposure.Private"/> when an interface of its family
+    /// (primary, secondary or abstract) is [Private], otherwise <see cref="CrisExposure.Internal"/> when one is [Internal],
+    /// otherwise <see cref="CrisExposure.Public"/>. This is the exposure of its run time model.
+    /// </summary>
+    public CrisExposure Exposure => CrisDirectoryCode.GetExposure( this );
+
+    /// <summary>
     /// Gets a unique, zero-based index that identifies this Cris object among all
     /// the <see cref="ICrisDirectoryServiceEngine.CrisTypes"/>.
     /// </summary>

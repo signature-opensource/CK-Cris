@@ -50,7 +50,7 @@ public sealed class CrisDescription
         {
             ["Name"] = t.PocoName,
             ["Kind"] = t.Kind.ToString(),
-            ["Exposure"] = CrisDirectoryCode.GetExposure( t ).ToString()
+            ["Exposure"] = t.Exposure.ToString()
         };
         if( IsCommand( t ) )
         {
