@@ -1,0 +1,200 @@
+using CK.Core;
+using CK.Engine.ReaDI;
+using CK.Setup;
+using CK.Setup.Cris;
+using CK.Testing;
+using CK.TypeCache;
+using NUnit.Framework;
+using Shouldly;
+using System;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using static CK.Testing.MonitorTestHelper;
+
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+
+namespace CK.Cris.Tests;
+
+public interface IFrontierData : IPoco
+{
+    string Name { get; set; }
+}
+
+public interface IFrontierPublicCommand : ICommand
+{
+    IFrontierData? Data { get; set; }
+}
+
+[Internal]
+public interface IFrontierInternalCommand : ICommand
+{
+}
+
+[Private]
+public interface IFrontierPrivateCommand : ICommand
+{
+}
+
+[AttributeUsage( AttributeTargets.Class )]
+public sealed class CompileFrontiersAttribute : EngineAttribute
+{
+    public CompileFrontiersAttribute()
+        : base( "CK.Cris.Tests.CompileFrontiersAttributeImpl, CK.Cris.Tests" )
+    {
+    }
+}
+
+/// <summary>
+/// Compiles frontiers with the compiler of the App and keeps the type sets (the types of their non nullable types).
+/// </summary>
+[ReaDI]
+public sealed class CompileFrontiersAttributeImpl : EngineAttributeImpl<ICachedType, CompileFrontiersAttribute>
+{
+    public static Type[]? Glob;
+    public static Type[]? AllButInternal;
+    public static Type[]? Data;
+    public static Type[]? Inline;
+    public static string[]? PrivateErrors;
+    public static bool NoneIsEmpty;
+
+    [ReaDI]
+    public void Compile( IActivityMonitor monitor, AppGenContext app, CrisFrontierCompiler compiler )
+    {
+        Glob = Types( compiler.TryCompile( monitor, "Glob" ) );
+        AllButInternal = Types( compiler.TryCompile( monitor, "AllButInternal" ) );
+        Data = Types( compiler.TryCompile( monitor, "data" ) );
+        NoneIsEmpty = compiler.TryCompile( monitor, "None" ).ShouldNotBeNull().NonNullableTypes.Count == 0;
+        var inline = FrontierTests.Value( "Remotes:X:Frontier", """[ "Data", "CK.Cris.Tests.IFrontierInternalCommand, CK.Cris.Tests" ]""" );
+        Inline = Types( compiler.TryCompile( monitor, CrisFrontier.TryParse( monitor, inline ).ShouldNotBeNull() ) );
+        // A private command never travels: an error (on another monitor, the run must succeed).
+        var other = new ActivityMonitor( ActivityMonitorOptions.SkipAutoConfiguration );
+        using( other.CollectTexts( out var texts ) )
+        {
+            var f = CrisFrontier.TryParse( other, FrontierTests.Value( "R:Frontier", "\"CK.Cris.Tests.IFrontierPrivateCommand, CK.Cris.Tests\"" ) );
+            compiler.TryCompile( other, f.ShouldNotBeNull() ).ShouldBeNull();
+            PrivateErrors = texts.ToArray();
+        }
+    }
+
+    static Type[]? Types( IPocoTypeSet? set ) => set?.NonNullableTypes.Where( t => t is IPrimaryPocoType ).Select( t => t.Type ).ToArray();
+}
+
+[CompileFrontiers]
+public sealed class WithFrontiers : IRealObject { }
+
+[TestFixture]
+public class FrontierTests
+{
+    // The section of a JSON value (a string, an array or an object) at a path.
+    internal static ImmutableConfigurationSection Value( string path, string json )
+    {
+        int i = path.LastIndexOf( ':' );
+        int j = path.LastIndexOf( ':', i - 1 );
+        var key = path[(j + 1)..i];
+        return ImmutableConfigurationSection.CreateFromJson( j < 0 ? "" : path[..j], key, $$"""{ "{{path[(i + 1)..]}}": {{json}} }""" ).GetSection( path[(i + 1)..] );
+    }
+
+    static CrisFrontier? Parse( string json, out string[] errors )
+    {
+        using( TestHelper.Monitor.CollectTexts( out var texts ) )
+        {
+            var f = CrisFrontier.TryParse( TestHelper.Monitor, Value( "Remotes:X:Frontier", json ) );
+            errors = texts.ToArray();
+            return f;
+        }
+    }
+
+    [Test]
+    public void a_frontier_is_a_string_a_list_or_Types_and_ExcludedTypes()
+    {
+        var f = Parse( "\"Public\"", out _ ).ShouldNotBeNull();
+        f.Name.ShouldBe( "Public" );
+        f.Path.ShouldBe( "Remotes:X:Frontier" );
+
+        f = Parse( """[ "*, CK.IO.UserManagement", "CK.IO.ICreateUserCommand, CK.IO.User, Version=1.0.0.0", "Public" ]""", out _ ).ShouldNotBeNull();
+        f.Name.ShouldBeNull();
+        f.Types.Select( e => e.Kind ).ShouldBe( [CrisFrontierEntryKind.Glob, CrisFrontierEntryKind.Type, CrisFrontierEntryKind.Name] );
+        f.Types[0].AssemblyName.ShouldBe( "CK.IO.UserManagement" );
+        f.Types[1].TypeName.ShouldBe( "CK.IO.ICreateUserCommand" );
+        f.Types[1].AssemblyName.ShouldBe( "CK.IO.User" );
+        f.ReferencedNames.ShouldBe( ["Public"] );
+
+        f = Parse( """{ "Types": "AllExchangeable", "ExcludedTypes": [ "*, CK.IO.AppIdentity.Enlistment" ] }""", out _ ).ShouldNotBeNull();
+        f.Types.ShouldHaveSingleItem().Text.ShouldBe( "AllExchangeable" );
+        f.ExcludedTypes.ShouldHaveSingleItem().Kind.ShouldBe( CrisFrontierEntryKind.Glob );
+        f.Name.ShouldBeNull( "Not a single name: it has exclusions." );
+
+        Parse( """{ "Nope": "A" }""", out var errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "Unknown key 'Remotes:X:Frontier:Nope'" ) );
+        Parse( """{ "ExcludedTypes": "A" }""", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "has no \"Types\"" ) );
+        Parse( "\" \"", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "\"None\" lets nothing through" ) );
+        Parse( "\"A B\"", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "'A B' is not a valid name" ) );
+        Parse( "\"CK.IO.*, CK.IO\"", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "the only glob is \"*, Assembly\"" ) );
+        Parse( """[ [ "A" ] ]""", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "'Remotes:X:Frontier:0' must be a string" ) );
+    }
+
+    static CrisFrontiers? Read( string json, out string[] errors )
+    {
+        using( TestHelper.Monitor.CollectTexts( out var texts ) )
+        {
+            var f = CrisFrontiers.TryRead( TestHelper.Monitor, Value( "App:Cris:Frontiers", json ) );
+            errors = texts.ToArray();
+            return f;
+        }
+    }
+
+    [Test]
+    public void the_named_frontiers_reference_known_names_without_cycle()
+    {
+        var f = Read( """{ "Admin": [ "Public", "*, CK.IO.UserManagement" ], "Public": { "Types": "AllExchangeable", "ExcludedTypes": "None" } }""", out _ ).ShouldNotBeNull();
+        f.Named.Keys.ShouldBe( ["Admin", "Public"], ignoreOrder: true );
+        f.GetFilterName( "admin" ).ShouldBe( "Frontier:Admin" );
+        f.GetFilterName( "allexchangeable" ).ShouldBe( "AllExchangeable" );
+        f.GetFilterName( "None" ).ShouldBe( "None" );
+        CrisFrontiers.TryRead( TestHelper.Monitor, null ).ShouldBeSameAs( CrisFrontiers.Empty );
+
+        Read( """{ "Admin": [ "Nope" ] }""", out var errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "'Cris:Frontiers:Admin:0' references the unknown frontier 'Nope'" ) || e.Contains( "references the unknown frontier 'Nope'" ) );
+        Read( """{ "None": "AllExchangeable" }""", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "are reserved names" ) );
+        Read( """{ "A": [ "B" ], "B": { "Types": "AllExchangeable", "ExcludedTypes": "C" }, "C": "A" }""", out errors ).ShouldBeNull();
+        errors.ShouldContain( e => e.Contains( "The named frontiers reference themselves: A -> B -> C -> A." ) );
+    }
+
+    [Test]
+    public async Task the_frontiers_are_compiled_with_the_types_of_the_App_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( CrisConfiguration ), typeof( WithFrontiers ),
+                                              typeof( IFrontierData ), typeof( IFrontierPublicCommand ),
+                                              typeof( IFrontierInternalCommand ), typeof( IFrontierPrivateCommand ) );
+        configuration.EnsureAppContextConfiguration()["App"] = JsonNode.Parse( """
+            {
+              "Cris": {
+                "Frontiers": {
+                  "Glob": "*, CK.Cris.Tests",
+                  "AllButInternal": { "Types": "AllExchangeable", "ExcludedTypes": "CK.Cris.Tests.IFrontierInternalCommand, CK.Cris.Tests" },
+                  "Data": "CK.Cris.Tests.IFrontierData, CK.Cris.Tests"
+                }
+              }
+            }
+            """ );
+        await configuration.RunSuccessfullyAsync();
+        // A glob takes the public and internal commands and the Pocos of the assembly, never the private ones.
+        CompileFrontiersAttributeImpl.Glob.ShouldBe( [typeof( IFrontierData ), typeof( IFrontierPublicCommand ), typeof( IFrontierInternalCommand )], ignoreOrder: true );
+        // The exclusion wins.
+        CompileFrontiersAttributeImpl.AllButInternal.ShouldNotBeNull().ShouldNotContain( typeof( IFrontierInternalCommand ) );
+        CompileFrontiersAttributeImpl.AllButInternal.ShouldContain( typeof( IFrontierPublicCommand ) );
+        // A type is itself and its closure (the closure of a command contains its fields).
+        CompileFrontiersAttributeImpl.Data.ShouldBe( [typeof( IFrontierData )] );
+        CompileFrontiersAttributeImpl.Inline.ShouldBe( [typeof( IFrontierData ), typeof( IFrontierInternalCommand )], ignoreOrder: true );
+        CompileFrontiersAttributeImpl.NoneIsEmpty.ShouldBeTrue();
+        CompileFrontiersAttributeImpl.PrivateErrors.ShouldNotBeNull().ShouldContain( e => e.Contains( "is [Private]: it never travels." ) );
+    }
+}

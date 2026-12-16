@@ -122,22 +122,36 @@ public class CrisDirectoryTests
     {
     }
 
+    public interface IPartyTestCommand : ICommand, ICommandTargetParty
+    {
+    }
+
+    public interface IEndpointTestCommand : ICommand, ICommandEndpointOnly
+    {
+    }
+
     [Test]
     public async Task the_commands_and_their_handlers_are_described_Async()
     {
         var configuration = TestHelper.CreateDefaultEngineConfiguration();
-        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITestCommand ), typeof( INotHandledCommand ), typeof( RealObjectHandler ) );
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITestCommand ), typeof( INotHandledCommand ), typeof( RealObjectHandler ),
+                                              typeof( IPartyTestCommand ), typeof( IEndpointTestCommand ) );
         var result = await configuration.RunSuccessfullyAsync();
         var section = result.FirstBinPath.Description.Find( "Cris" ).ShouldNotBeNull();
         section.Title.ShouldBe( "The Cris commands" );
         var commands = section.Content["Commands"]!.AsArray();
-        commands.Select( c => (string?)c!["Name"] ).ShouldBe( ["CK.Cris.Tests.CrisDirectoryTests.INotHandledCommand", "Test"] );
-        var notHandled = commands[0]!;
+        commands.Select( c => (string?)c!["Name"] ).ShouldBe( ["CK.Cris.Tests.CrisDirectoryTests.IEndpointTestCommand",
+                                                               "CK.Cris.Tests.CrisDirectoryTests.INotHandledCommand",
+                                                               "CK.Cris.Tests.CrisDirectoryTests.IPartyTestCommand",
+                                                               "Test"] );
+        // The target of a command: absent for a singleton command.
+        commands.Select( c => (string?)c!["Target"] ).ShouldBe( ["EndpointOnly", null, "Party", null] );
+        var notHandled = commands[1]!;
         notHandled["Kind"]!.GetValue<string>().ShouldBe( "CommandWithResult" );
         notHandled["Exposure"]!.GetValue<string>().ShouldBe( "Internal" );
         notHandled["Result"]!.GetValue<string>().ShouldBe( "int" );
         notHandled["Handler"].ShouldBeNull();
-        var handled = commands[1]!;
+        var handled = commands[3]!;
         handled["Exposure"]!.GetValue<string>().ShouldBe( "Public" );
         handled["Sensitive"]!.GetValue<bool>().ShouldBeFalse();
         handled["Handler"]!["Type"]!.GetValue<string>().ShouldBe( "CK.Cris.Tests.CrisDirectoryTests.RealObjectHandler" );

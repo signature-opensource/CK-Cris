@@ -15,6 +15,8 @@ namespace CK.Setup.Cris;
 ///     <item>closes it: settles the ambient values and checks the handlers; the result is the <see cref="ICrisDirectoryServiceEngine"/>;</item>
 ///     <item>gives it to the legacy code generators (<see cref="LegacyServices"/>): the executor, the receiver;</item>
 ///     <item>once the legacy code is generated, emits the directory (<see cref="CrisDirectoryCode"/>);</item>
+///     <item>compiles the frontiers of the App with its types (<see cref="CrisFrontierCompiler"/>), the named ones are the
+///     <c>"Frontiers"</c> of the "Cris" configurable singleton (<see cref="CrisConfiguration"/>);</item>
 ///     <item>describes the commands and the events (<see cref="CrisDescription"/>): the section "Cris" of the <see cref="AppDescription"/>.</item>
 /// </list>
 /// </summary>
@@ -60,6 +62,18 @@ sealed class CrisDirectoryEngineAttributeImpl : EngineAttributeImpl<ICachedType,
     public void Emit( IActivityMonitor monitor, AppGenContext app, ICrisDirectoryServiceEngine directory, LegacyEngineMap map, LegacyAppCode legacy )
     {
         CrisDirectoryCode.Generate( monitor, app.Code.Global, legacy.RootType, (CrisTypeRegistry)directory, map.PocoStubs );
+    }
+
+    /// <summary>
+    /// The compiler of the frontiers of the App: the channels compile their frontiers with it. The named frontiers are the
+    /// <c>"Frontiers"</c> of the "Cris" configurable singleton (none when the App doesn't hold it).
+    /// </summary>
+    [ReaDI]
+    public CrisFrontierCompiler? CreateFrontierCompiler( IActivityMonitor monitor, AppGenContext app, IPocoTypeSystem typeSystem, ICrisDirectoryServiceEngine directory )
+    {
+        if( !app.TryReadConfiguration<CrisConfiguration>( monitor, out var configuration ) ) return null;
+        var frontiers = CrisFrontiers.TryRead( monitor, configuration?.Frontiers );
+        return frontiers != null ? new CrisFrontierCompiler( typeSystem, (CrisTypeRegistry)directory, frontiers ) : null;
     }
 
     /// <summary>

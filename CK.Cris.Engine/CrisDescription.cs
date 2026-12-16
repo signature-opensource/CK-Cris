@@ -13,7 +13,9 @@ namespace CK.Setup.Cris;
 /// complete (CK.Cris.AspNet.Engine sets the <c>"Route"</c> of the commands), then the Cris engine adds it to the
 /// <see cref="AppDescription"/> as its <c>"Cris"</c> section.
 /// <para>
-/// A command: its name, its kind, its exposure, its result type, whether it carries sensitive data, its ambient values,
+/// A command: its name, its kind, its exposure, its target (<c>"Party"</c> for a party command, <c>"EndpointOnly"</c> for
+/// a command that never leaves its receiving endpoint, absent for a singleton command), its result type, whether it
+/// carries sensitive data, its ambient values,
 /// its handler (its owner class and its method; null when the App doesn't handle it), its incoming and handling
 /// validators, its ambient service configurators and restorers, its post handlers. An event: its name, its kind, its
 /// exposure, whether it carries sensitive data, its handlers. A handler is its owner class and its method name, never a
@@ -50,6 +52,11 @@ public sealed class CrisDescription
             ["Kind"] = t.Kind.ToString(),
             ["Exposure"] = CrisDirectoryCode.GetExposure( t ).ToString()
         };
+        if( IsCommand( t ) )
+        {
+            if( typeof( ICommandTargetParty ).IsAssignableFrom( t.CrisPocoType.Type ) ) o["Target"] = "Party";
+            else if( typeof( ICommandEndpointOnly ).IsAssignableFrom( t.CrisPocoType.Type ) ) o["Target"] = "EndpointOnly";
+        }
         if( t.CommandResultType != null ) o["Result"] = t.CommandResultType.CSharpName;
         o["Sensitive"] = registry.Sensitive?.HasSensitiveData( t ) ?? false;
         if( IsCommand( t ) )
