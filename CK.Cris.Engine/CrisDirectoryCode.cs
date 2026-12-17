@@ -159,6 +159,13 @@ static class CrisDirectoryCode
             {
                 p.Append( "public CK.Cris.ICrisPocoModel CrisPocoModel => _factory;" ).NewLine();
             }
+            // The claimed property is implemented on the read-only Poco too (the Poco engine leaves it to us).
+            var ro = p.FindType( "Immutable_CK" ) ?? p.CreateType( "internal sealed class Immutable_CK" );
+            ro.Append( "CK.Cris.ICrisPocoModel CK.Cris.IImmutableCrisPoco.CrisPocoModel => _factory;" ).NewLine();
+            if( isCommand )
+            {
+                ro.Append( "CK.Cris.ICrisCommandModel CK.Cris.IImmutableAbstractCommand.CrisPocoModel => _factory;" ).NewLine();
+            }
             provide.Append( p.FullName ).Append( "._factory," ).NewLine();
         }
         provide.Append( "};" ).NewLine()

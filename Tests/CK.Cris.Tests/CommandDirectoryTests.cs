@@ -43,6 +43,28 @@ public partial class CrisDirectoryTests
         cmd.CrisPocoModel.ShouldBeSameAs( m );
     }
 
+    public partial interface ITestEvent : IEvent
+    {
+    }
+
+    [Test]
+    public async Task read_only_commands_and_events_expose_their_model_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITestCommand ), typeof( ITestEvent ) );
+        await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
+
+        var poco = auto.Services.GetRequiredService<PocoDirectory>();
+        var cmd = poco.Create<ITestCommand>();
+        IImmutableTestCommand roCmd = cmd.ToImmutable();
+        roCmd.CrisPocoModel.ShouldBeSameAs( cmd.CrisPocoModel );
+        ((IImmutableCrisPoco)roCmd).CrisPocoModel.ShouldBeSameAs( cmd.CrisPocoModel );
+
+        var evt = poco.Create<ITestEvent>();
+        IImmutableTestEvent roEvt = evt.ToImmutable();
+        roEvt.CrisPocoModel.ShouldBeSameAs( evt.CrisPocoModel );
+    }
+
     public partial interface ITestSpecCommand : ITestCommand, IEvent
     {
     }
