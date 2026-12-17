@@ -10,43 +10,43 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class CrisExecutionContextTests
+public partial class CrisExecutionContextTests
 {
     [LocalEvent]
-    public interface ILocalEvent : IEvent
+    public partial interface ILocalEvent : IEvent
     {
         public static int CallCount;
     }
 
     [LocalEvent, ImmediateEvent]
-    public interface ILocalImmediateEvent : IEvent
+    public partial interface ILocalImmediateEvent : IEvent
     {
         public static int CallCount;
     }
 
     [ImmediateEvent]
-    public interface ICallerOnlyImmediateEvent : IEvent
+    public partial interface ICallerOnlyImmediateEvent : IEvent
     {
         public static int CallCount;
     }
 
-    public interface ICallerOnlyFinalEvent : IEvent
+    public partial interface ICallerOnlyFinalEvent : IEvent
     {
     }
 
-    public interface IStupidCommand : ICommand<IStupidCommandResult>
+    public partial interface IStupidCommand : ICommand<IStupidCommandResult>
     {
         public static int CallCount;
 
         string Message { get; set; }
     }
 
-    public interface IStupidCommandResult : ICrisBasicCommandResult
+    public partial interface IStupidCommandResult : ICrisBasicCommandResult
     {
         public int Value { get; set; }
     }
 
-    public interface IFinalCommand : ICommand
+    public partial interface IFinalCommand : ICommand
     {
         public static int CallCount;
     }
@@ -193,11 +193,11 @@ public class CrisExecutionContextTests
         }
     }
 
-    public interface IStupidCommandMore : IStupidCommand, ICommand<IStupidCommandResultMore>
+    public partial interface IStupidCommandMore : IStupidCommand, ICommand<IStupidCommandResultMore>
     {
     }
 
-    public interface IStupidCommandResultMore : IStupidCommandResult
+    public partial interface IStupidCommandResultMore : IStupidCommandResult
     {
     }
 

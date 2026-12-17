@@ -10,9 +10,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class ContainerConfiguredContextTests
+public partial class ContainerConfiguredContextTests
 {
-    public interface IContextCommand : ICommand<bool>
+    public partial interface IContextCommand : ICommand<bool>
     {
     }
 
@@ -50,7 +50,7 @@ public class ContainerConfiguredContextTests
     {
     }
 
-    public interface IEndpointBoundCommand : ICommand
+    public partial interface IEndpointBoundCommand : ICommand
     {
     }
 
@@ -79,7 +79,7 @@ public class ContainerConfiguredContextTests
         issues[0].ShouldContain( "IEndpointThing" );
     }
 
-    public interface IOptionalEndpointCommand : ICommand
+    public partial interface IOptionalEndpointCommand : ICommand
     {
     }
 

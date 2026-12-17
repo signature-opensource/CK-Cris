@@ -13,19 +13,19 @@ using static CK.Testing.MonitorTestHelper;
 
 namespace CK.Cris.Tests;
 
-public interface ISomeResult : IStandardResultPart
+public partial interface ISomeResult : IStandardResultPart
 {
 }
 
-public interface IGetSomethingQCommand : ICommand<ISomeResult>
+public partial interface IGetSomethingQCommand : ICommand<ISomeResult>
 {
 }
 
-public interface ISpecialized1Result : ISomeResult
+public partial interface ISpecialized1Result : ISomeResult
 {
 }
 
-public interface ISpecialized2Result : ISomeResult
+public partial interface ISpecialized2Result : ISomeResult
 {
 }
 
@@ -83,7 +83,7 @@ public sealed class Specialized2IndependentImpl : IRealObject
 }
 
 [TestFixture]
-public class ResolvingCommandHandlerTests
+public partial class ResolvingCommandHandlerTests
 {
     [Test]
     public async Task more_specialized_returned_type_disambiguate_handlers_Async()
@@ -156,14 +156,14 @@ public class ResolvingCommandHandlerTests
     }
 
     // Better than IGetSomethingQCommand: BetterImpl handle this type.
-    public interface IGetSomethingMoreQCommand : IGetSomethingQCommand
+    public partial interface IGetSomethingMoreQCommand : IGetSomethingQCommand
     {
     }
 
     // Also better than IGetSomethingQCommand but unused in the following test:
     // this prevents IGetSomethingMoreQCommand to be the closure: DefaultImpl
     // and BetterImpl compete but BetterImpl is better.
-    public interface IGetSomethingOtherMoreQCommand : IGetSomethingQCommand
+    public partial interface IGetSomethingOtherMoreQCommand : IGetSomethingQCommand
     {
     }
 

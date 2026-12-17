@@ -15,10 +15,10 @@ namespace CK.Cris.Tests;
 
 
 [TestFixture]
-public class CrisDirectoryTests
+public partial class CrisDirectoryTests
 {
     [ExternalName( "Test", "PreviousTest1", "PreviousTest2" )]
-    public interface ITestCommand : ICommand
+    public partial interface ITestCommand : ICommand
     {
     }
 
@@ -43,7 +43,7 @@ public class CrisDirectoryTests
         cmd.CrisPocoModel.ShouldBeSameAs( m );
     }
 
-    public interface ITestSpecCommand : ITestCommand, IEvent
+    public partial interface ITestSpecCommand : ITestCommand, IEvent
     {
     }
 
@@ -59,7 +59,7 @@ public class CrisDirectoryTests
         }
     }
 
-    public interface ICmdNoWay : IEvent, ICommand<int>
+    public partial interface ICmdNoWay : IEvent, ICommand<int>
     {
     }
 
@@ -118,7 +118,7 @@ public class CrisDirectoryTests
     }
 
     [Internal]
-    public interface INotHandledCommand : ICommand<int>
+    public partial interface INotHandledCommand : ICommand<int>
     {
     }
 

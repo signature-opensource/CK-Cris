@@ -12,9 +12,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class FinalResultTests
+public partial class FinalResultTests
 {
-    public interface IOkCommand : ICommand<int>
+    public partial interface IOkCommand : ICommand<int>
     {
     }
 

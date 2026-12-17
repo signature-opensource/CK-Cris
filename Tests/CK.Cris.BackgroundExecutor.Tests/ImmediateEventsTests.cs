@@ -10,14 +10,14 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class ImmediateEventsTests
+public partial class ImmediateEventsTests
 {
-    public interface IDummyCommand : ICommand
+    public partial interface IDummyCommand : ICommand
     {
     }
 
     [ImmediateEvent]
-    public interface INumberedImmediateEvent : IEvent
+    public partial interface INumberedImmediateEvent : IEvent
     {
         int Number { get; set; }
     }

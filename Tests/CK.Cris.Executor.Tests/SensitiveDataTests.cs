@@ -11,9 +11,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class SensitiveDataTests
+public partial class SensitiveDataTests
 {
-    public interface ISecretCommand : ICommand
+    public partial interface ISecretCommand : ICommand
     {
         [Sensitive]
         string Secret { get; set; }
@@ -22,17 +22,17 @@ public class SensitiveDataTests
     }
 
     // Like an internal operation that carries a login command: the sensitive data is nested, behind an abstract property.
-    public interface IWrapperCommand : ICommand
+    public partial interface IWrapperCommand : ICommand
     {
         IAbstractCommand? Inner { get; set; }
     }
 
-    public interface IPlainCommand : ICommand
+    public partial interface IPlainCommand : ICommand
     {
         string Name { get; set; }
     }
 
-    public interface IBadSensitiveCommand : ICommand
+    public partial interface IBadSensitiveCommand : ICommand
     {
         [Sensitive]
         int NotAString { get; set; }
@@ -105,7 +105,7 @@ public class SensitiveDataTests
     }
 
     [LocalEvent]
-    public interface ISecretEvent : IEvent
+    public partial interface ISecretEvent : IEvent
     {
         [Sensitive]
         string Secret { get; set; }
@@ -140,29 +140,29 @@ public class SensitiveDataTests
         e.Secret.ShouldBe( "password" );
     }
 
-    public interface IApiCredential : IPoco
+    public partial interface IApiCredential : IPoco
     {
         [Sensitive]
         string Secret { get; set; }
     }
 
-    public interface ICredentialCommand : ICommand
+    public partial interface ICredentialCommand : ICommand
     {
         IApiCredential Credential { get; }
     }
 
-    public interface ISecretListCommand : ICommand
+    public partial interface ISecretListCommand : ICommand
     {
         IList<ISecretCommand> Secrets { get; }
     }
 
-    public interface IPlainListCommand : ICommand
+    public partial interface IPlainListCommand : ICommand
     {
         IList<IPlainCommand> Commands { get; }
     }
 
     // A collection of plain IPocos is not traversed.
-    public interface ISecretCredentialsCommand : ICommand
+    public partial interface ISecretCredentialsCommand : ICommand
     {
         IList<IApiCredential> Credentials { get; }
     }
@@ -190,7 +190,7 @@ public class SensitiveDataTests
     }
 
     // Like a batch of commands: Cris Pocos in value tuples and dictionary values are traversed.
-    public interface IBatchCommand : ICommand
+    public partial interface IBatchCommand : ICommand
     {
         IList<(IAbstractCommand Command, string? Description)> Commands { get; }
 

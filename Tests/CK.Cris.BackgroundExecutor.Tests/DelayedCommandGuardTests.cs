@@ -12,23 +12,23 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class DelayedCommandGuardTests
+public partial class DelayedCommandGuardTests
 {
-    public interface IPublicCommand : ICommand
+    public partial interface IPublicCommand : ICommand
     {
     }
 
     [Internal]
-    public interface IInternalCommand : ICommand
+    public partial interface IInternalCommand : ICommand
     {
     }
 
     [Private]
-    public interface IPrivateCommand : ICommand
+    public partial interface IPrivateCommand : ICommand
     {
     }
 
-    public interface IEndpointCommand : ICommandEndpointOnly
+    public partial interface IEndpointCommand : ICommandEndpointOnly
     {
     }
 

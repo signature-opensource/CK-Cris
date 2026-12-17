@@ -12,10 +12,10 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class RawCrisReceiverTests
+public partial class RawCrisReceiverTests
 {
     [ExternalName( "Test" )]
-    public interface ITestCommand : ICommand
+    public partial interface ITestCommand : ICommand
     {
         int Value { get; set; }
     }
@@ -75,7 +75,7 @@ public class RawCrisReceiverTests
     }
 
     [ExternalName( "NoValidators" )]
-    public interface IWithoutValidatorsCommand : ICommand
+    public partial interface IWithoutValidatorsCommand : ICommand
     {
         int AnyValue { get; set; }
     }
@@ -149,7 +149,7 @@ public class RawCrisReceiverTests
         }
     }
 
-    public interface ICommandAuthenticatedPart : ICommandPart
+    public partial interface ICommandAuthenticatedPart : ICommandPart
     {
         int ActorId { get; set; }
     }
@@ -163,7 +163,7 @@ public class RawCrisReceiverTests
         }
     }
 
-    public interface ITestSecureCommand : ITestCommand, ICommandAuthenticatedPart
+    public partial interface ITestSecureCommand : ITestCommand, ICommandAuthenticatedPart
     {
         bool WarnByAsyncValidator { get; set; }
     }
@@ -360,12 +360,12 @@ public class RawCrisReceiverTests
             "[IncomingValidator] method 'InvalidValidator.IncomingValidateCommand( IActivityMonitor monitor, ITestCommand cmd )' must take a 'UserMessageCollector' and/or a 'ICrisIncomingValidationContext' parameter to collect validation errors, warnings and informations." );
     }
 
-    public interface IConfiguredCommand : ICommand
+    public partial interface IConfiguredCommand : ICommand
     {
         string Name { get; set; }
     }
 
-    public interface IOuterCommand : ICommand
+    public partial interface IOuterCommand : ICommand
     {
         IConfiguredCommand? Inner { get; set; }
     }

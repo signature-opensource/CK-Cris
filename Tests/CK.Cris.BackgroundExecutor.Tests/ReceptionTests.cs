@@ -15,13 +15,13 @@ namespace CK.Cris.BackgroundExecutor.Tests;
 /// of a job before its incoming validation.
 /// </summary>
 [TestFixture]
-public class ReceptionTests
+public partial class ReceptionTests
 {
-    public interface IReceivedCommand : ICommand<string>
+    public partial interface IReceivedCommand : ICommand<string>
     {
     }
 
-    public interface IRefusedAtReceptionCommand : ICommand<string>
+    public partial interface IRefusedAtReceptionCommand : ICommand<string>
     {
     }
 

@@ -11,38 +11,38 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class RemoteDispatcherTests
+public partial class RemoteDispatcherTests
 {
-    public interface IUnhandledCommand : ICommand<int>
+    public partial interface IUnhandledCommand : ICommand<int>
     {
     }
 
-    public interface IUnhandledEndpointOnlyCommand : ICommand<int>, ICommandEndpointOnly
+    public partial interface IUnhandledEndpointOnlyCommand : ICommand<int>, ICommandEndpointOnly
     {
     }
 
-    public interface IHandledCommand : ICommand<int>
+    public partial interface IHandledCommand : ICommand<int>
     {
     }
 
     [Private]
-    public interface IUnhandledPrivateCommand : ICommand<int>
+    public partial interface IUnhandledPrivateCommand : ICommand<int>
     {
     }
 
     [Internal]
-    public interface IInternalCommand : ICommand<int>
+    public partial interface IInternalCommand : ICommand<int>
     {
     }
 
     // The most restrictive declaration of the family wins.
     [Private]
-    public interface IMorePrivateInternalCommand : IInternalCommand
+    public partial interface IMorePrivateInternalCommand : IInternalCommand
     {
     }
 
     [Internal]
-    public interface IInternalEvent : IEvent
+    public partial interface IInternalEvent : IEvent
     {
     }
 

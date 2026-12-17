@@ -13,9 +13,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Tests;
 
 [TestFixture]
-public class CommandResultTypeTests
+public partial class CommandResultTypeTests
 {
-    public interface IIntCommand : ICommand<int>
+    public partial interface IIntCommand : ICommand<int>
     {
     }
 
@@ -39,7 +39,7 @@ public class CommandResultTypeTests
         d.CrisPocoModels[0].Handlers[0].MethodName.ShouldBe( "HandleIntCommand" );
     }
 
-    public interface IIntButObjectCommand : IIntCommand, ICommand<object>
+    public partial interface IIntButObjectCommand : IIntCommand, ICommand<object>
     {
     }
 
@@ -55,7 +55,7 @@ public class CommandResultTypeTests
         cmdModel.ResultType.ShouldBe( typeof( int ) );
     }
 
-    public interface IIntButStringCommand : IIntCommand, ICommand<string>
+    public partial interface IIntButStringCommand : IIntCommand, ICommand<string>
     {
     }
 
@@ -112,7 +112,7 @@ public class CommandResultTypeTests
         }
     }
 
-    public interface IMultiCommandsCommand : ICommand<IList<IIntCommand>>
+    public partial interface IMultiCommandsCommand : ICommand<IList<IIntCommand>>
     {
     }
 

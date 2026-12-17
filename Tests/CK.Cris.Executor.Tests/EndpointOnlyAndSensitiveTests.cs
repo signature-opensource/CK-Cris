@@ -11,9 +11,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class EndpointOnlyAndSensitiveTests
+public partial class EndpointOnlyAndSensitiveTests
 {
-    public interface ISecretCommand : ICommand<string>
+    public partial interface ISecretCommand : ICommand<string>
     {
         string Name { get; set; }
 
@@ -21,12 +21,12 @@ public class EndpointOnlyAndSensitiveTests
         string Secret { get; set; }
     }
 
-    public interface IPlainCommand : ICommand<string>
+    public partial interface IPlainCommand : ICommand<string>
     {
         string Name { get; set; }
     }
 
-    public interface ISourcedEvent : IEvent, IEventSourceCommandPart
+    public partial interface ISourcedEvent : IEvent, IEventSourceCommandPart
     {
     }
 
@@ -80,18 +80,18 @@ public class EndpointOnlyAndSensitiveTests
         executedPlain.Events.ShouldHaveSingleItem().ShouldBeAssignableTo<ISourcedEvent>().SourceCommand.ShouldBeSameAs( plain );
     }
 
-    public interface ISafePart : ICrisPocoPart
+    public partial interface ISafePart : ICrisPocoPart
     {
         [AmbientServiceValue( isSafe: true )]
         int? Thing { get; set; }
     }
 
-    public interface ISafeAmbientValues : IAmbientValues
+    public partial interface ISafeAmbientValues : IAmbientValues
     {
         int Thing { get; set; }
     }
 
-    public interface ISafeCommand : ICommand, ISafePart
+    public partial interface ISafeCommand : ICommand, ISafePart
     {
     }
 
@@ -152,7 +152,7 @@ public class EndpointOnlyAndSensitiveTests
         }
     }
 
-    public interface IEndpointCultureCommand : ICommandEndpointOnly, ICommandCurrentCulture
+    public partial interface IEndpointCultureCommand : ICommandEndpointOnly, ICommandCurrentCulture
     {
     }
 
@@ -180,7 +180,7 @@ public class EndpointOnlyAndSensitiveTests
         }
     }
 
-    public interface IRedirectCommand : ICommand<RedirectedUrl>
+    public partial interface IRedirectCommand : ICommand<RedirectedUrl>
     {
         string Target { get; set; }
     }
