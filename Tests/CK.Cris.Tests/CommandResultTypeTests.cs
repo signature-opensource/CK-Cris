@@ -157,4 +157,86 @@ public partial class CommandResultTypeTests
     //        """ );
     //}
 
+    public partial interface IStringCommand : ICommand<string> { }
+
+    public class NullableStringHandler : IAutoService
+    {
+        [CommandHandler]
+        public string? Handle( IStringCommand cmd ) => null;
+    }
+
+    [Test]
+    public async Task a_nullable_handler_result_for_a_non_nullable_declared_result_is_an_error_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( IStringCommand ), typeof( NullableStringHandler ) );
+        await configuration.GetFailedAutomaticServicesAsync(
+            "Handler method 'NullableStringHandler.Handle( IStringCommand cmd )' returns a nullable result but command 'CK.Cris.Tests.CommandResultTypeTests.IStringCommand' declares the non nullable result 'string'." );
+    }
+
+    public class NullableStringAsyncHandler : IAutoService
+    {
+        [CommandHandler]
+        public Task<string?> HandleAsync( IStringCommand cmd ) => Task.FromResult<string?>( null );
+    }
+
+    [Test]
+    public async Task the_same_check_looks_through_the_task_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( IStringCommand ), typeof( NullableStringAsyncHandler ) );
+        await configuration.GetFailedAutomaticServicesAsync(
+            "Handler method 'NullableStringAsyncHandler.HandleAsync( IStringCommand cmd )' returns a nullable result but command 'CK.Cris.Tests.CommandResultTypeTests.IStringCommand' declares the non nullable result 'string'." );
+    }
+
+    public partial interface INullableStringCommand : ICommand<string?> { }
+
+    public class NotNullStringHandler : IAutoService
+    {
+        [CommandHandler]
+        public string Handle( INullableStringCommand cmd ) => "A";
+    }
+
+    [Test]
+    public async Task a_non_nullable_handler_result_for_a_nullable_declared_result_is_accepted_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( INullableStringCommand ), typeof( NotNullStringHandler ) );
+        await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
+        var d = auto.Services.GetRequiredService<CrisDirectory>();
+        d.CrisPocoModels.Single( m => m.CommandType.IsAssignableTo( typeof( INullableStringCommand ) ) ).IsHandled.ShouldBeTrue();
+    }
+
+    public partial interface ITupleCommand : ICommand<(int A, string B)> { }
+
+    public class OtherNamesTupleHandler : IAutoService
+    {
+        [CommandHandler]
+        public ValueTask<(int X, string Y)> HandleAsync( ITupleCommand cmd ) => ValueTask.FromResult( (1, "A") );
+    }
+
+    [Test]
+    public async Task tuple_names_must_match_the_declared_names_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITupleCommand ), typeof( OtherNamesTupleHandler ) );
+        await configuration.GetFailedAutomaticServicesAsync(
+            "Handler method 'OtherNamesTupleHandler.HandleAsync( ITupleCommand cmd )' returns a value tuple named '(X, Y)' but command 'CK.Cris.Tests.CommandResultTypeTests.ITupleCommand' declares '(A, B)'." );
+    }
+
+    public class UnnamedTupleHandler : IAutoService
+    {
+        [CommandHandler]
+        public (int, string) Handle( ITupleCommand cmd ) => (1, "A");
+    }
+
+    [Test]
+    public async Task a_handler_tuple_without_names_is_accepted_Async()
+    {
+        var configuration = TestHelper.CreateDefaultEngineConfiguration();
+        configuration.FirstBinPath.Types.Add( typeof( CrisDirectory ), typeof( ITupleCommand ), typeof( UnnamedTupleHandler ) );
+        await using var auto = (await configuration.RunSuccessfullyAsync()).CreateAutomaticServices();
+        var d = auto.Services.GetRequiredService<CrisDirectory>();
+        d.CrisPocoModels.Single( m => m.CommandType.IsAssignableTo( typeof( ITupleCommand ) ) ).IsHandled.ShouldBeTrue();
+    }
 }

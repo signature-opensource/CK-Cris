@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 
 namespace CK.Setup.Cris;
@@ -257,14 +258,8 @@ public sealed partial class CrisType
         }
         else
         {
-            // We are forced to work with Oblivious here because unwrappedReturnType is not resolved with the NullableContextInfo here.
-            //
-            // It is a pity because the _commandResultType that is obtained through the Generic argument
-            // (through the ICommand<TResult> { [AutoInmplementationClaim] TResult TResultType => default!; }) has the NRT info, except
-            // its own nullability.
-            //  - In better world, here, we'll use NonNulllable instead of Oblivious.
-            //  - In a perfect world, we'll simply use the use the types...
-            //
+            // The types are compared through their Oblivious types: unwrappedReturnType is a Type, without nullability
+            // nor tuple names. The declared result (_commandResultType) has both: CheckDeclaredResult then checks them.
             handlerUnwrappedReturnType = typeSystem.FindByType( unwrappedReturnType );
             if( handlerUnwrappedReturnType == null ||
                 ( handlerUnwrappedReturnType.ObliviousType != _commandResultType.ObliviousType
@@ -273,6 +268,7 @@ public sealed partial class CrisType
                 monitor.Warn( $"Handler method '{MethodName( method, parameters )}': expected return type is '{_commandResultType.Type:N}' but '{unwrappedReturnType:N}' is not compatible. This handler is skipped." );
                 return true;
             }
+            if( !CheckDeclaredResult( monitor, method, parameters, isRefAsync || isValAsync ) ) return false;
         }
         if( _commandHandlerService != null && owner != _commandHandlerService )
         {
@@ -466,7 +462,8 @@ public sealed partial class CrisType
         if( _commandResultType != null )
         {
             // Elects the first parameter that is compatible with the result type.
-            resultParameter = parameters.FirstOrDefault( p => typeSystem.FindByType( p.ParameterType )?.IsSubTypeOf( _commandResultType ) ?? false );
+            // A parameter's type has no nullability nor tuple names: like the handlers, it is compared through the Oblivious types.
+            resultParameter = parameters.FirstOrDefault( p => typeSystem.FindByType( p.ParameterType )?.ObliviousType.IsSubTypeOf( _commandResultType.ObliviousType ) ?? false );
             if( resultParameter != null ) mustCastResultParameter = resultParameter.ParameterType != _commandResultType.Type;
         }
         if( resultParameter != null )
@@ -485,6 +482,35 @@ public sealed partial class CrisType
                                                   mustCastResultParameter,
                                                   isRefAsync,
                                                   isValAsync ) );
+        return true;
+    }
+
+    // A handler may not return null for a non nullable declared result, nor name the result's tuple elements otherwise
+    // (D4). A handler whose nullable context is disabled (NullabilityState.Unknown) isn't checked.
+    bool CheckDeclaredResult( IActivityMonitor monitor, MethodInfo method, ParameterInfo[] parameters, bool isAsync )
+    {
+        Throw.DebugAssert( _commandResultType != null );
+        var n = new NullabilityInfoContext().Create( method.ReturnParameter );
+        // A Task<T> or ValueTask<T>.
+        if( isAsync ) n = n.GenericTypeArguments[0];
+        if( n.ReadState == NullabilityState.Nullable && !_commandResultType.IsNullable )
+        {
+            monitor.Error( $"Handler method '{MethodName( method, parameters )}' returns a nullable result but command '{PocoName}' declares the non nullable result '{_commandResultType.CSharpName}'." );
+            return false;
+        }
+        // The root tuple's element names come first in the pre-order names, through a Task, a ValueTask or a Nullable.
+        if( _commandResultType is IRecordPocoType { Kind: PocoTypeKind.AnonymousRecord } record
+            && method.ReturnParameter.GetCustomAttribute<TupleElementNamesAttribute>()?.TransformNames is { } names )
+        {
+            var handlerNames = names.Take( record.Fields.Count ).ToArray();
+            var declaredNames = record.Fields.Select( f => f.IsUnnamed ? null : f.Name ).ToArray();
+            if( handlerNames.Any( n => n != null ) && declaredNames.Any( n => n != null ) && !handlerNames.SequenceEqual( declaredNames ) )
+            {
+                monitor.Error( $"Handler method '{MethodName( method, parameters )}' returns a value tuple named '({handlerNames.Select( n => n ?? "_" ).Concatenate()})' " +
+                               $"but command '{PocoName}' declares '({declaredNames.Select( n => n ?? "_" ).Concatenate()})'." );
+                return false;
+            }
+        }
         return true;
     }
 

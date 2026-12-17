@@ -307,7 +307,8 @@ internal sealed partial class CrisTypeRegistry : ICrisDirectoryServiceEngine
                 }
                 else if( reduced.Count == 1 )
                 {
-                    resultType = reduced[0].GenericArguments[0].Type;
+                    // The declared result: with its nullability and tuple names, unlike the shared generic argument.
+                    resultType = command.GetDeclaredGenericArgument( reduced[0], 0 );
                     kind = CrisPocoKind.CommandWithResult;
                 }
                 //else
