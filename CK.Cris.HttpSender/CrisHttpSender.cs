@@ -74,9 +74,10 @@ public sealed partial class CrisHttpSender : ICrisHttpSender
         _httpClient.Timeout = Timeout.InfiniteTimeSpan;
         _remote = remote;
         _endpointUrl = endpointUrl;
-        // ".cris/auth" next to ".cris/net". This route answers in the format of the front applications: the full user
-        // messages are required (the Json import reads only them).
-        _authEndpointUrl = new Uri( endpointUrl, "auth?FullUserMessages" );
+        // ".cris/auth" next to ".cris/net". This route answers in the format of the client applications: the full user
+        // messages are required (the Json import reads only them). It reads the request with the filter that it names:
+        // a client application names its own ("Client:{Name}"), a .NET sender is not one: it names "AllExchangeable".
+        _authEndpointUrl = new Uri( endpointUrl, "auth?FullUserMessages&TypeFilterName=AllExchangeable" );
         _pocoDirectory = pocoDirectory;
         _resultFactory = resultFactory;
     }

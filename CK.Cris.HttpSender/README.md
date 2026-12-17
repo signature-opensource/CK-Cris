@@ -33,10 +33,10 @@ setup of that feature:
 
 The reason for the second is that the endpoint is derived, not configured: the sender always posts to
 `<Address>/.cris/net`, and the session commands (the `ICommandAuthenticationSession` part of CK.IO.Authentication:
-logins, refresh, logout...) to `<Address>/.cris/auth?FullUserMessages` (this route answers in the format of the front
-applications: the query asks for the full user messages, the only ones the Json import reads). A remote whose address
-already carries a path would silently
-produce a different endpoint, so it is refused instead.
+logins, refresh, logout...) to `<Address>/.cris/auth?FullUserMessages&TypeFilterName=AllExchangeable` (this route
+answers in the format of the client applications: the query asks for the full user messages, the only ones the Json
+import reads; a client application names its own filter there, the sender is not one: it names "AllExchangeable"). A
+remote whose address already carries a path would silently produce a different endpoint, so it is refused instead.
 
 Retry is opt-**in**: omit `"Retry"` (or set it to `false`) and a failed request is not retried; `"Retry": true` gives the
 default retry strategy. A command is a POST that carries no idempotency key: a retried request whose first attempt
