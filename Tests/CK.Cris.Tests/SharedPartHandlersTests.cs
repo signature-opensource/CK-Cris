@@ -12,23 +12,23 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Tests;
 
 [TestFixture]
-public class SharedPartHandlersTests
+public partial class SharedPartHandlersTests
 {
-    public interface ISharedPart : ICrisPocoPart
+    public partial interface ISharedPart : ICrisPocoPart
     {
         string? Data { get; set; }
     }
 
-    public interface ISharedCommand : ICommand, ISharedPart
+    public partial interface ISharedCommand : ICommand, ISharedPart
     {
     }
 
     [LocalEvent]
-    public interface ISharedLocalEvent : IEvent, ISharedPart
+    public partial interface ISharedLocalEvent : IEvent, ISharedPart
     {
     }
 
-    public interface ISharedCallerOnlyEvent : IEvent, ISharedPart
+    public partial interface ISharedCallerOnlyEvent : IEvent, ISharedPart
     {
     }
 

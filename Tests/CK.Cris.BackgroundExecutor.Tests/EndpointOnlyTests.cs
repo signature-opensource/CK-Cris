@@ -11,9 +11,9 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class EndpointOnlyTests
+public partial class EndpointOnlyTests
 {
-    public interface IEndpointCommand : ICommandEndpointOnly
+    public partial interface IEndpointCommand : ICommandEndpointOnly
     {
     }
 

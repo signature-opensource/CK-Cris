@@ -14,7 +14,7 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Tests;
 
 [TestFixture]
-public class ICommandHandlerTests
+public partial class ICommandHandlerTests
 {
     public class CmdHandlerMissingHandler : ICommandHandler<IWithTheResultUnifiedCommand>
     {
@@ -216,7 +216,7 @@ public class ICommandHandlerTests
         result.Val.ShouldBe( 3712, "Calling the base method naturally uses the overridden method." );
     }
 
-    public interface ITestCommand : ICommand<int>
+    public partial interface ITestCommand : ICommand<int>
     {
         string Text { get; set; }
     }

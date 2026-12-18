@@ -13,10 +13,10 @@ namespace CK.Cris.Executor.Tests;
 
 
 [TestFixture]
-public class RawCrisExecutorCommandTests
+public partial class RawCrisExecutorCommandTests
 {
 
-    public interface ITestCommand : ICommand
+    public partial interface ITestCommand : ICommand
     {
     }
 
@@ -82,7 +82,7 @@ public class RawCrisExecutorCommandTests
         }
     }
 
-    public interface IIntTestCommand : ICommand<int>
+    public partial interface IIntTestCommand : ICommand<int>
     {
     }
 

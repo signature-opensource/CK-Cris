@@ -10,14 +10,14 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class ExecutingCommandTests
+public partial class ExecutingCommandTests
 {
-    public interface IMyCommandResult : IStandardResultPart
+    public partial interface IMyCommandResult : IStandardResultPart
     {
         int Power { get; set; }
     }
 
-    public interface IMyCommand : ICommand<IMyCommandResult>
+    public partial interface IMyCommand : ICommand<IMyCommandResult>
     {
         int WantedPower { get; set; }
     }
@@ -75,7 +75,7 @@ public class ExecutingCommandTests
     }
 
 
-    public interface IMyExtendedCommandResult : IMyCommandResult
+    public partial interface IMyExtendedCommandResult : IMyCommandResult
     {
         int AnotherPower { get; set; }
     }
@@ -133,7 +133,7 @@ public class ExecutingCommandTests
 
 
 
-    public interface IMyExtendedCommand : ICommand<IMyExtendedCommandResult>, IMyCommand
+    public partial interface IMyExtendedCommand : ICommand<IMyExtendedCommandResult>, IMyCommand
     {
         string SomeOtherStuff { get; set; }
     }

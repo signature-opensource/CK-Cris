@@ -15,36 +15,36 @@ namespace CK.Cris.BackgroundExecutor.Tests;
 /// with other ambient services, inline (no job, no runner).
 /// </summary>
 [TestFixture]
-public class InlineExecutionTests
+public partial class InlineExecutionTests
 {
     // Executes IInlineCommand inline with the culture of its CultureName.
-    public interface IOuterCommand : ICommand<string>
+    public partial interface IOuterCommand : ICommand<string>
     {
         string CultureName { get; set; }
     }
 
-    public interface IInlineCommand : ICommand<string>
+    public partial interface IInlineCommand : ICommand<string>
     {
     }
 
-    public interface INestedCommand : ICommand<string>
+    public partial interface INestedCommand : ICommand<string>
     {
     }
 
     // A caller-only event: returned to the caller.
-    public interface IInlineDoneEvent : IEvent
+    public partial interface IInlineDoneEvent : IEvent
     {
         string CultureName { get; set; }
     }
 
     // A local event: dispatched where the command executed, in the inline scope.
     [LocalEvent]
-    public interface IInlineLocalEvent : IEvent
+    public partial interface IInlineLocalEvent : IEvent
     {
     }
 
     // Its culture is configured by the incoming validation (CrisCultureService [ConfigureAmbientServices]).
-    public interface ICultureCommand : ICommand<string>, ICurrentCulturePart
+    public partial interface ICultureCommand : ICommand<string>, ICurrentCulturePart
     {
     }
 

@@ -9,10 +9,10 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class RawCrisExecutorEventTests
+public partial class RawCrisExecutorEventTests
 {
     [LocalEvent]
-    public interface ITestEvent : IEvent
+    public partial interface ITestEvent : IEvent
     {
         public static int CallCount;
     }

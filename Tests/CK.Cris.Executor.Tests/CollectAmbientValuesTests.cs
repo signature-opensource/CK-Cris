@@ -13,12 +13,12 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Executor.Tests;
 
 [TestFixture]
-public class CollectAmbientValuesTests
+public partial class CollectAmbientValuesTests
 {
     /// <summary>
     /// Defines a set of ambient values that will be filled by the pseudo <see cref="AuthService"/> below.
     /// </summary>
-    public interface IAuthAmbientValues : IAmbientValues
+    public partial interface IAuthAmbientValues : IAmbientValues
     {
         int ActorId { get; set; }
         int ActualActorId { get; set; }
@@ -42,7 +42,7 @@ public class CollectAmbientValuesTests
     /// <summary>
     /// Another example: exposes a set of roles.
     /// </summary>
-    public interface ISecurityAmbientValues : IAmbientValues
+    public partial interface ISecurityAmbientValues : IAmbientValues
     {
         string[] Roles { get; set; }
     }
@@ -105,13 +105,13 @@ public class CollectAmbientValuesTests
     }
 
 
-    public interface ISomePart : ICrisPocoPart
+    public partial interface ISomePart : ICrisPocoPart
     {
         [AmbientServiceValue]
         int? Something { get; set; }
     }
 
-    public interface ISomeCommand : ICommand, ISomePart
+    public partial interface ISomeCommand : ICommand, ISomePart
     {
     }
 
@@ -141,7 +141,7 @@ public class CollectAmbientValuesTests
     /// <summary>
     /// Ambient values that correspond to no [AmbientServiceValue] property: this is allowed.
     /// </summary>
-    public interface IUnrelatedAmbientValues : IAmbientValues
+    public partial interface IUnrelatedAmbientValues : IAmbientValues
     {
         string Unrelated { get; set; }
     }
@@ -162,7 +162,7 @@ public class CollectAmbientValuesTests
             new[] { "'int Something { get; set; }'" } );
     }
 
-    public interface ICultureCommand : ICommandCurrentCulture
+    public partial interface ICultureCommand : ICommandCurrentCulture
     {
     }
 

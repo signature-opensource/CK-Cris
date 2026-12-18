@@ -16,7 +16,7 @@ namespace CK.Cris.BackgroundExecutor.Tests;
 
 
 [TestFixture]
-public class SimpleTests
+public partial class SimpleTests
 {
     static readonly List<string> Traces = new List<string>();
     [AllowNull]
@@ -28,7 +28,7 @@ public class SimpleTests
         return t;
     }
 
-    public interface IDelayCommand : ICommand
+    public partial interface IDelayCommand : ICommand
     {
         string Name { get; set; }
 

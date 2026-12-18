@@ -12,17 +12,17 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.BackgroundExecutor.Tests;
 
 [TestFixture]
-public class DelayedCommandTests
+public partial class DelayedCommandTests
 {
-    public interface ISucceedingCommand : ICommand
+    public partial interface ISucceedingCommand : ICommand
     {
     }
 
-    public interface IFailingRestoreCommand : ICommand
+    public partial interface IFailingRestoreCommand : ICommand
     {
     }
 
-    public interface ICapturedCommand : ICommand<string>
+    public partial interface ICapturedCommand : ICommand<string>
     {
     }
 

@@ -14,7 +14,7 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Authentication.Tests;
 
 [TestFixture]
-public class CrisAuthenticationServiceTests
+public partial class CrisAuthenticationServiceTests
 {
     static readonly ActorInfo _albert = new ActorInfo( 3712, "Albert", CK.Core.AuthLevel.Critical );
     static readonly ActorInfo _robert = new ActorInfo( 3713, "Robert", CK.Core.AuthLevel.Critical );
@@ -26,15 +26,15 @@ public class CrisAuthenticationServiceTests
     [AllowNull]
     AutomaticServices _auto;
 
-    public interface IUnsafeCommand : ICommand<string>, ICommandAuthUnsafe { }
+    public partial interface IUnsafeCommand : ICommand<string>, ICommandAuthUnsafe { }
 
-    public interface INormalCommand : ICommand<string>, ICommandAuthNormal { }
+    public partial interface INormalCommand : ICommand<string>, ICommandAuthNormal { }
 
-    public interface ICriticalCommand : ICommand<string>, ICommandAuthCritical { }
+    public partial interface ICriticalCommand : ICommand<string>, ICommandAuthCritical { }
 
-    public interface IImpersonatedCommand : ICommand<string>, ICommandAuthNormal, ICommandAuthImpersonation, ICommandAuthDeviceId { }
+    public partial interface IImpersonatedCommand : ICommand<string>, ICommandAuthNormal, ICommandAuthImpersonation, ICommandAuthDeviceId { }
 
-    public interface IImpersonatedUnsafeCommand : ICommand<string>, ICommandAuthImpersonation { }
+    public partial interface IImpersonatedUnsafeCommand : ICommand<string>, ICommandAuthImpersonation { }
 
     public sealed class Handlers : ISingletonAutoService
     {

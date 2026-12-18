@@ -11,15 +11,15 @@ using static CK.Testing.MonitorTestHelper;
 namespace CK.Cris.Tests;
 
 [TestFixture]
-public class AmbientValuesTests
+public partial class AmbientValuesTests
 {
-    public interface IInvalid1Command : ICommand
+    public partial interface IInvalid1Command : ICommand
     {
         [AmbientServiceValue]
         int NoWay { get; set; }
     }
 
-    public interface IInvalid2Command : ICommand
+    public partial interface IInvalid2Command : ICommand
     {
         [AmbientServiceValue]
         string NoWay { get; set; }
@@ -35,12 +35,12 @@ public class AmbientValuesTests
             $"[AmbientServiceValue] '{badType} CK.Cris.Tests.AmbientValuesTests.{t.Name}.NoWay' must be nullable. Ambient values must always be nullable." );
     }
 
-    public interface IInvalid1Values : IAmbientValues
+    public partial interface IInvalid1Values : IAmbientValues
     {
         int? NoWay { get; set; }
     }
 
-    public interface IInvalid2Values : IAmbientValues
+    public partial interface IInvalid2Values : IAmbientValues
     {
         string? NoWay { get; set; }
     }
@@ -54,7 +54,7 @@ public class AmbientValuesTests
         await configuration.GetFailedAutomaticServicesAsync( $"IAmbientValues properties cannot be nullable: {badType}? NoWay." );
     }
 
-    public interface IAmNotCrisPoco : IPoco
+    public partial interface IAmNotCrisPoco : IPoco
     {
         [AmbientServiceValue]
         string? NoWay { get; set; }
@@ -71,19 +71,19 @@ public class AmbientValuesTests
             "Invalid [AmbientServiceValue] 'CK.Cris.Tests.AmbientValuesTests.IAmNotCrisPoco.NoWay' on PrimaryPoco. Only ICrisPoco properties can be AmbientService values." );
     }
 
-    public interface IAmCommand : ICommand
+    public partial interface IAmCommand : ICommand
     {
         [AmbientServiceValue]
         string? V1 { get; set; }
     }
 
-    public interface IAmEvent : IEvent
+    public partial interface IAmEvent : IEvent
     {
         [AmbientServiceValue]
         int? V2 { get; set; }
     }
 
-    public interface ITestAmbientValues : IAmbientValues
+    public partial interface ITestAmbientValues : IAmbientValues
     {
         string V1 { get; set; }
         int V2 { get; set; }

@@ -15,17 +15,17 @@ namespace CK.Cris.Executor.Tests;
 /// by its target before any local execution, even when it has a local handler.
 /// </summary>
 [TestFixture]
-public class PartyCommandRoutingTests
+public partial class PartyCommandRoutingTests
 {
-    public interface IHandledPartyCommand : ICommand<int>, ICommandTargetParty
+    public partial interface IHandledPartyCommand : ICommand<int>, ICommandTargetParty
     {
     }
 
-    public interface IAsyncHandledPartyCommand : ICommand<int>, ICommandTargetParty
+    public partial interface IAsyncHandledPartyCommand : ICommand<int>, ICommandTargetParty
     {
     }
 
-    public interface IUnhandledPartyCommand : ICommand<int>, ICommandTargetParty
+    public partial interface IUnhandledPartyCommand : ICommand<int>, ICommandTargetParty
     {
     }
 
@@ -122,7 +122,7 @@ public class PartyCommandRoutingTests
             .Success.ShouldBeTrue();
     }
 
-    public interface IUnhandledCommand : ICommand<int>
+    public partial interface IUnhandledCommand : ICommand<int>
     {
     }
 

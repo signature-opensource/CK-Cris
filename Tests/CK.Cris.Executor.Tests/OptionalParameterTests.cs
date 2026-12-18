@@ -13,9 +13,9 @@ namespace CK.Cris.Executor.Tests;
 /// available) instead of GetRequiredService.
 /// </summary>
 [TestFixture]
-public class OptionalParameterTests
+public partial class OptionalParameterTests
 {
-    public interface IOptionalCommand : ICommand<string>
+    public partial interface IOptionalCommand : ICommand<string>
     {
     }
 
