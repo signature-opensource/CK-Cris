@@ -4,8 +4,8 @@
     <RootNamespace>CK.Auth</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CK.AuthenticationInfo" Version="15.0.1-0.immutable-poco.0.ci.6" />
-    <PackageReference Include="CK.IO.Authentication" Version="3.0.1-0.immutable-poco.0.ci.11" />
+    <PackageReference Include="CK.AuthenticationInfo" Version="15.0.1--ci.8" />
+    <PackageReference Include="CK.IO.Authentication" Version="3.0.1--ci.13" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CK.Cris.Executor\CK.Cris.Executor.csproj" />
