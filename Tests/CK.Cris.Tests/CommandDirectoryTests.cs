@@ -144,11 +144,11 @@ public partial class CrisDirectoryTests
     {
     }
 
-    public interface IPartyTestCommand : ICommand, ICommandTargetParty
+    public partial interface IPartyTestCommand : ICommand, ICommandTargetParty
     {
     }
 
-    public interface IEndpointTestCommand : ICommand, ICommandEndpointOnly
+    public partial interface IEndpointTestCommand : ICommand, ICommandEndpointOnly
     {
     }
 

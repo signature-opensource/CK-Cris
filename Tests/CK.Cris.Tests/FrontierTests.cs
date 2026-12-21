@@ -16,23 +16,23 @@ using static CK.Testing.MonitorTestHelper;
 
 namespace CK.Cris.Tests;
 
-public interface IFrontierData : IPoco
+public partial interface IFrontierData : IPoco
 {
     string Name { get; set; }
 }
 
-public interface IFrontierPublicCommand : ICommand
+public partial interface IFrontierPublicCommand : ICommand
 {
     IFrontierData? Data { get; set; }
 }
 
 [Internal]
-public interface IFrontierInternalCommand : ICommand
+public partial interface IFrontierInternalCommand : ICommand
 {
 }
 
 [Private]
-public interface IFrontierPrivateCommand : ICommand
+public partial interface IFrontierPrivateCommand : ICommand
 {
 }
 
