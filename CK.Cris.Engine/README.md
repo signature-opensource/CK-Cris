@@ -87,9 +87,10 @@ A frontier (see the README of CK.Cris) is a `[Compile]` value that only the buil
 `"Frontiers"` of the "Cris" configurable singleton (the named ones), the `"Frontier"` of a channel (a
 remote's `"CrisChannel"`). One parser serves every reader:
 
-- [`CrisFrontier`](Frontiers/CrisFrontier.cs) parses a value: `string|string[]|{ "Types", "ExcludedTypes" }`,
-  whose entries are names, assembly qualified type names (only the assembly name is kept) or globs
-  (`"*, Assembly"`). This is the syntax only.
+- [`CrisFrontier`](Frontiers/CrisFrontier.cs) parses a frontier, its model `CrisFrontierConfiguration` (always an
+  object, `{ "Types", "ExcludedTypes" }`, read whole from the section where it is written: `TryRead`), whose entries are
+  names, assembly qualified type names (only the assembly name is kept) or globs (`"*, Assembly"`). This is the syntax
+  only.
 - [`CrisFrontiers`](Frontiers/CrisFrontiers.cs) reads the named frontiers: each one parses, its names are
   "AllExchangeable", "None" (reserved) or another named frontier, and none references itself. It names the run
   time filters: a reserved name is its own filter, a named frontier is `"Frontier:{Name}"`.

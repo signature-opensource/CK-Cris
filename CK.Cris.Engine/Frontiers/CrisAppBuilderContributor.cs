@@ -23,6 +23,8 @@ public sealed class CrisAppBuilderContributor : IAppBuilderContributor
     /// </summary>
     public const string FrontiersPath = "Cris:Frontiers";
 
+    const string CrisSectionName = "Cris";
+
     readonly Dictionary<AppConfiguration, CrisFrontiers> _frontiers = new();
 
     /// <summary>
@@ -38,7 +40,12 @@ public sealed class CrisAppBuilderContributor : IAppBuilderContributor
         bool success = true;
         foreach( var a in context.Apps )
         {
-            var frontiers = CrisFrontiers.TryRead( monitor, a.Configuration.TryGetSection( FrontiersPath ) );
+            // The "Cris" singleton of the App, read on its section.
+            var section = a.Configuration.TryGetSection( CrisSectionName );
+            var collector = new UserMessageCollector( new CurrentCultureInfo( new TranslationService(), NormalizedCultureInfo.CodeDefault ) );
+            bool read = ConfigurationModelReader.TryRead<CrisConfiguration>( section, $"{a.Configuration.Path}:{CrisSectionName}", collector, out var cris );
+            collector.DumpLogs( monitor );
+            var frontiers = read ? CrisFrontiers.TryRead( monitor, $"{a.Configuration.Path}:{FrontiersPath}", cris?.Frontiers ) : null;
             if( frontiers == null ) success = false;
             else _frontiers[a] = frontiers;
         }

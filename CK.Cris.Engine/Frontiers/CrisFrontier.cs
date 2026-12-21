@@ -1,4 +1,5 @@
 using CK.Core;
+using CK.Cris;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -45,10 +46,9 @@ public sealed record CrisFrontierEntry( CrisFrontierEntryKind Kind, string Text,
 }
 
 /// <summary>
-/// A frontier value, parsed: <c>string|string[]|{ "Types", "ExcludedTypes" }</c> (see <see cref="CrisConfiguration.Frontiers"/>).
-/// A string is one entry, a list is a union, <c>"ExcludedTypes"</c> removes its entries from the union of the
-/// <c>"Types"</c>. An entry without a comma is a name, an entry with a comma is an assembly qualified type name or the
-/// glob of an assembly (<c>"*, Assembly"</c>).
+/// A frontier, parsed (its model is <see cref="CrisFrontierConfiguration"/>): the union of its <see cref="Types"/> minus
+/// its <see cref="ExcludedTypes"/>. An entry without a comma is a name, an entry with a comma is an assembly qualified
+/// type name or the glob of an assembly (<c>"*, Assembly"</c>).
 /// <para>
 /// This is the syntax only: the names are checked by <see cref="CrisFrontiers.CheckNames"/>, the types by the engine
 /// (<see cref="CrisFrontierCompiler"/>: they need the Poco type system of the App).
@@ -79,8 +79,7 @@ public sealed class CrisFrontier
     public IReadOnlyList<CrisFrontierEntry> ExcludedTypes { get; }
 
     /// <summary>
-    /// Gets the name when the frontier is a single name (its simplest form, the only one that a burnt value has), null
-    /// otherwise.
+    /// Gets the name when the frontier is a single name (<c>{ "Types": [ "AllExchangeable" ] }</c>), null otherwise.
     /// </summary>
     public string? Name => ExcludedTypes.Count == 0 && Types.Count == 1 && Types[0].Kind == CrisFrontierEntryKind.Name ? Types[0].Text : null;
 
@@ -90,50 +89,53 @@ public sealed class CrisFrontier
     public IEnumerable<string> ReferencedNames => Types.Concat( ExcludedTypes ).Where( e => e.Kind == CrisFrontierEntryKind.Name ).Select( e => e.Text );
 
     /// <summary>
-    /// Parses a frontier value.
+    /// Reads a frontier from the section where it is written: a frontier is taken whole from its section (its model,
+    /// <see cref="CrisFrontierConfiguration"/>, is read on this section only), then its entries are parsed
+    /// (see <see cref="Create"/>).
     /// </summary>
     /// <param name="monitor">The monitor that receives the errors.</param>
-    /// <param name="value">The section of the value.</param>
+    /// <param name="value">The section of the frontier.</param>
     /// <returns>The frontier, null on error.</returns>
-    public static CrisFrontier? TryParse( IActivityMonitor monitor, IConfigurationSection value )
+    public static CrisFrontier? TryRead( IActivityMonitor monitor, ImmutableConfigurationSection value )
     {
         Throw.CheckNotNullArgument( monitor );
         Throw.CheckNotNullArgument( value );
+        // An empty object is an empty value (the .NET configuration): its missing "Types" is the error.
+        var children = value.GetChildren().ToList();
+        if( !string.IsNullOrEmpty( value.Value ) || (children.Count > 0 && IsList( children )) )
+        {
+            monitor.Error( $"'{value.Path}' must be an object: a frontier is {{ \"Types\": [...], \"ExcludedTypes\": [...] }} (\"{{ \"Types\": [ \"{CrisFrontiers.AllExchangeableName}\" ] }}\" lets every exchangeable type in)." );
+            return null;
+        }
+        var collector = new UserMessageCollector( new CurrentCultureInfo( new TranslationService(), NormalizedCultureInfo.CodeDefault ) );
+        bool success = ConfigurationModelReader.TryRead<CrisFrontierConfiguration>( value, value.Path, collector, out var model );
+        collector.DumpLogs( monitor );
+        return success ? Create( monitor, value.Path, model! ) : null;
+    }
+
+    /// <summary>
+    /// Creates a frontier from its model: parses its entries. A frontier without <see cref="CrisFrontierConfiguration.Types"/>
+    /// is an error ("None" is the explicit empty frontier).
+    /// </summary>
+    /// <param name="monitor">The monitor that receives the errors.</param>
+    /// <param name="path">The configuration path of the frontier.</param>
+    /// <param name="model">Its model.</param>
+    /// <returns>The frontier, null on error.</returns>
+    public static CrisFrontier? Create( IActivityMonitor monitor, string path, CrisFrontierConfiguration model )
+    {
+        Throw.CheckNotNullArgument( monitor );
+        Throw.CheckNotNullOrWhiteSpaceArgument( path );
+        Throw.CheckNotNullArgument( model );
         var types = new List<CrisFrontierEntry>();
         var excluded = new List<CrisFrontierEntry>();
-        bool success = true;
-        var children = value.GetChildren().ToList();
-        if( children.Count == 0 || IsList( children ) )
+        bool success = ReadEntries( monitor, path + ":Types", model.Types, types )
+                       & ReadEntries( monitor, path + ":ExcludedTypes", model.ExcludedTypes, excluded );
+        if( model.Types.Count == 0 )
         {
-            success = ReadEntries( monitor, value, types );
+            monitor.Error( $"The frontier '{path}' has no \"Types\": it is the union of its \"Types\" minus its \"ExcludedTypes\" (\"{CrisFrontiers.NoneName}\" lets nothing in)." );
+            success = false;
         }
-        else
-        {
-            bool hasTypes = false;
-            foreach( var c in children )
-            {
-                if( c.Key.Equals( "Types", StringComparison.OrdinalIgnoreCase ) )
-                {
-                    hasTypes = true;
-                    success &= ReadEntries( monitor, c, types );
-                }
-                else if( c.Key.Equals( "ExcludedTypes", StringComparison.OrdinalIgnoreCase ) )
-                {
-                    success &= ReadEntries( monitor, c, excluded );
-                }
-                else
-                {
-                    monitor.Error( $"Unknown key '{c.Path}': a frontier is a string, a list of strings, or an object with \"Types\" and \"ExcludedTypes\"." );
-                    success = false;
-                }
-            }
-            if( !hasTypes )
-            {
-                monitor.Error( $"The frontier '{value.Path}' has no \"Types\": its \"ExcludedTypes\" are removed from the union of its \"Types\"." );
-                success = false;
-            }
-        }
-        return success ? new CrisFrontier( value.Path, types, excluded ) : null;
+        return success ? new CrisFrontier( path, types, excluded ) : null;
     }
 
     /// <summary>
@@ -177,58 +179,41 @@ public sealed class CrisFrontier
     }
 
     // A section whose children are a list (the .NET configuration represents a JSON array by the keys "0", "1"...).
-    static bool IsList( List<IConfigurationSection> children )
+    static bool IsList( IEnumerable<IConfigurationSection> children )
         => children.All( c => int.TryParse( c.Key, NumberStyles.None, CultureInfo.InvariantCulture, out _ ) );
 
-    // A string or a list of strings.
-    static bool ReadEntries( IActivityMonitor monitor, IConfigurationSection s, List<CrisFrontierEntry> entries )
+    static bool ReadEntries( IActivityMonitor monitor, string path, IReadOnlyList<string> texts, List<CrisFrontierEntry> entries )
     {
-        var children = s.GetChildren().ToList();
-        if( children.Count == 0 ) return ReadEntry( monitor, s, entries );
-        if( !IsList( children ) )
-        {
-            monitor.Error( $"'{s.Path}' must be a string or a list of strings." );
-            return false;
-        }
         bool success = true;
-        foreach( var c in children )
+        for( int i = 0; i < texts.Count; i++ )
         {
-            if( c.GetChildren().Any() )
+            var text = texts[i];
+            if( string.IsNullOrWhiteSpace( text ) )
             {
-                monitor.Error( $"'{c.Path}' must be a string: a frontier entry is a name, a type (\"Namespace.IMyCommand, Assembly\") or the glob of an assembly (\"*, Assembly\")." );
+                monitor.Error( $"'{path}:{i}' is empty: a frontier entry is a name, a type (\"Namespace.IMyCommand, Assembly\") or the glob of an assembly (\"*, Assembly\"). \"{CrisFrontiers.NoneName}\" lets nothing through." );
+                success = false;
+                continue;
+            }
+            var entry = TryParseEntry( text, out var error );
+            if( entry == null )
+            {
+                monitor.Error( $"Invalid '{path}:{i}': {error}" );
                 success = false;
             }
-            else success &= ReadEntry( monitor, c, entries );
+            else entries.Add( entry );
         }
         return success;
     }
 
-    static bool ReadEntry( IActivityMonitor monitor, IConfigurationSection s, List<CrisFrontierEntry> entries )
-    {
-        if( string.IsNullOrWhiteSpace( s.Value ) )
-        {
-            monitor.Error( $"'{s.Path}' is empty: a frontier entry is a name, a type (\"Namespace.IMyCommand, Assembly\") or the glob of an assembly (\"*, Assembly\"). \"None\" lets nothing through." );
-            return false;
-        }
-        var entry = TryParseEntry( s.Value, out var error );
-        if( entry == null )
-        {
-            monitor.Error( $"Invalid '{s.Path}': {error}" );
-            return false;
-        }
-        entries.Add( entry );
-        return true;
-    }
-
     /// <summary>
-    /// Returns the frontier as it could be written.
+    /// Returns the frontier as it is written: <c>{ "Types": [...] }</c>, with its <c>"ExcludedTypes"</c> when it has some.
     /// </summary>
     /// <returns>A readable string.</returns>
     public override string ToString()
     {
-        var types = string.Join( ", ", Types.Select( e => $"\"{e.Text}\"" ) );
+        static string List( IReadOnlyList<CrisFrontierEntry> entries ) => string.Join( ", ", entries.Select( e => $"\"{e.Text}\"" ) );
         return ExcludedTypes.Count == 0
-                ? (Types.Count == 1 ? types : $"[{types}]")
-                : $"{{ \"Types\": [{types}], \"ExcludedTypes\": [{string.Join( ", ", ExcludedTypes.Select( e => $"\"{e.Text}\"" ) )}] }}";
+                ? $"{{ \"Types\": [ {List( Types )} ] }}"
+                : $"{{ \"Types\": [ {List( Types )} ], \"ExcludedTypes\": [ {List( ExcludedTypes )} ] }}";
     }
 }

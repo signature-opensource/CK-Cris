@@ -1,5 +1,5 @@
 using CK.Core;
-using Microsoft.Extensions.Configuration;
+using CK.Cris;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -74,39 +74,33 @@ public sealed class CrisFrontiers
     /// Reads the named frontiers of an App.
     /// </summary>
     /// <param name="monitor">The monitor that receives the errors.</param>
-    /// <param name="frontiers">The <c>"Frontiers"</c> section (null when there is none).</param>
+    /// <param name="path">The configuration path of the <c>"Frontiers"</c> (for the messages and the paths of the frontiers).</param>
+    /// <param name="frontiers">The named frontiers (null or empty when there is none).</param>
     /// <returns>The named frontiers, null on error.</returns>
-    public static CrisFrontiers? TryRead( IActivityMonitor monitor, IConfigurationSection? frontiers )
+    public static CrisFrontiers? TryRead( IActivityMonitor monitor, string path, IReadOnlyDictionary<string, CrisFrontierConfiguration>? frontiers )
     {
         Throw.CheckNotNullArgument( monitor );
-        if( frontiers == null ) return Empty;
-        var children = frontiers.GetChildren().ToList();
-        if( children.Count == 0 )
-        {
-            // An empty object is an empty value.
-            if( string.IsNullOrEmpty( frontiers.Value ) ) return Empty;
-            monitor.Error( $"'{frontiers.Path}' must be an object: a frontier value by name." );
-            return null;
-        }
+        if( frontiers == null || frontiers.Count == 0 ) return Empty;
         bool success = true;
         var named = new Dictionary<string, CrisFrontier>( StringComparer.OrdinalIgnoreCase );
-        foreach( var c in children )
+        foreach( var (name, model) in frontiers )
         {
-            if( IsReservedName( c.Key ) )
+            var entryPath = $"{path}:{name}";
+            if( IsReservedName( name ) )
             {
-                monitor.Error( $"'{c.Path}': \"{AllExchangeableName}\" and \"{NoneName}\" are reserved names, they can't be named frontiers." );
+                monitor.Error( $"'{entryPath}': \"{AllExchangeableName}\" and \"{NoneName}\" are reserved names, they can't be named frontiers." );
                 success = false;
                 continue;
             }
-            if( CrisFrontier.TryParseEntry( c.Key, out _ ) is not { Kind: CrisFrontierEntryKind.Name } )
+            if( CrisFrontier.TryParseEntry( name, out _ ) is not { Kind: CrisFrontierEntryKind.Name } )
             {
-                monitor.Error( $"'{c.Path}': '{c.Key}' is not a valid frontier name (a name has no white space, no ':', no '*' and no ',')." );
+                monitor.Error( $"'{entryPath}': '{name}' is not a valid frontier name (a name has no white space, no ':', no '*' and no ',')." );
                 success = false;
                 continue;
             }
-            var f = CrisFrontier.TryParse( monitor, c );
+            var f = CrisFrontier.Create( monitor, entryPath, model );
             if( f == null ) success = false;
-            else named.Add( c.Key, f );
+            else named.Add( name, f );
         }
         if( !success ) return null;
         var result = new CrisFrontiers( named );

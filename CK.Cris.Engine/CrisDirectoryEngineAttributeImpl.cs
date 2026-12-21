@@ -72,7 +72,7 @@ sealed class CrisDirectoryEngineAttributeImpl : EngineAttributeImpl<ICachedType,
     public CrisFrontierCompiler? CreateFrontierCompiler( IActivityMonitor monitor, AppGenContext app, IPocoTypeSystem typeSystem, ICrisDirectoryServiceEngine directory )
     {
         if( !app.TryReadConfiguration<CrisConfiguration>( monitor, out var configuration ) ) return null;
-        var frontiers = CrisFrontiers.TryRead( monitor, configuration?.Frontiers );
+        var frontiers = CrisFrontiers.TryRead( monitor, CrisAppBuilderContributor.FrontiersPath, configuration?.Frontiers );
         return frontiers != null ? new CrisFrontierCompiler( typeSystem, (CrisTypeRegistry)directory, frontiers ) : null;
     }
 
