@@ -97,6 +97,7 @@ remote's `"CrisChannel"`). One parser serves every reader:
 - [`CrisAppBuilderContributor`](Frontiers/CrisAppBuilderContributor.cs) checks the named frontiers of each App
   when the App builder reads the "ckonf.jsonc" (`"Cris:Frontiers"`): the errors show when the configurator
   saves. The contributors of the channels take it to check the names of their frontiers (`GetFrontiers`).
+  `CrisAppBuilderContributor.ReadFrontiers` reads the named frontiers of the configuration of an App.
 - [`CrisFrontierCompiler`](Frontiers/CrisFrontierCompiler.cs), a product of the App, compiles a frontier into a
   Poco type set with the types of the App: the union of its `"Types"` (a name is its set, a type is itself, a
   glob is the exchangeable Poco families, named records and enums of the assembly but the private commands and
@@ -104,6 +105,12 @@ remote's `"CrisChannel"`). One parser serves every reader:
   them. A type that is not an exchangeable Poco type of the App, or that is `[Private]`, is an error; a glob
   that matches nothing is a warning. A named frontier is compiled once, in the Apps that reference it only.
   Registering the sets as run time filters is the job of the channels (they add their protocol's types).
+
+Outside a run, the configurator's plugin [CK.Cris.CKonf](../CK.Cris.CKonf/README.md) uses the same code: a
+`CrisFrontierCompiler` is built from a Poco type system and the named frontiers (the exposures are read on the
+interfaces: `CrisType.GetExposure`, `CrisType.IsCrisType`, `CrisType.IsCommand`), `TryCompile` with an `entryProblem`
+callback gives each problem with its entry (and checks every entry: an unknown name doesn't stop the check of the
+others; `CrisFrontiers.CheckNames` has the same callback), `FindType` and `GetGlobTypes` describe an entry.
 
 ## `CrisType` is the discovered model, and it is stricter than the runtime one.
 

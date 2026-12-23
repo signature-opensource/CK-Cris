@@ -188,9 +188,10 @@ static class CrisDirectoryCode
 
     // The most restrictive exposure declared by the interfaces of the family or by its parts (computed here, at setup:
     // the runtime never uses reflection for it).
-    internal static CrisExposure GetExposure( CrisType e )
+    internal static CrisExposure GetExposure( CrisType e ) => GetExposure( e.CrisPocoType );
+
+    internal static CrisExposure GetExposure( IPrimaryPocoType p )
     {
-        var p = e.CrisPocoType;
         var exposure = CrisExposure.Public;
         // All the interfaces of the family: the primary, the secondary and the abstract ones.
         foreach( var t in p.SecondaryTypes.Select( s => s.Type ).Prepend( p.Type ).Concat( p.AllAbstractTypes.Select( a => a.Type ) ) )

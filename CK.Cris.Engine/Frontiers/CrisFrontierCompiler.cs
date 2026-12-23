@@ -23,15 +23,34 @@ namespace CK.Setup.Cris;
 public sealed class CrisFrontierCompiler
 {
     readonly IPocoTypeSystem _typeSystem;
-    readonly CrisTypeRegistry _registry;
+    readonly Func<IPrimaryPocoType, bool> _isPrivate;
     readonly CrisFrontiers _frontiers;
     readonly Dictionary<string, IPocoTypeSet?> _named;
     Dictionary<(string TypeName, string Assembly), IPocoType>? _types;
 
     internal CrisFrontierCompiler( IPocoTypeSystem typeSystem, CrisTypeRegistry registry, CrisFrontiers frontiers )
+        : this( typeSystem, frontiers, p => registry.Find( p ) is CrisType c && CrisDirectoryCode.GetExposure( c ) == CrisExposure.Private )
     {
+    }
+
+    /// <summary>
+    /// Initializes a compiler outside an engine run (the configurator's plugin compiles the frontiers of an App with the
+    /// Poco type system that its host builds): the Cris types are the commands and the events of the type system, and their
+    /// exposure is read on their interfaces (<see cref="CrisType.GetExposure(IPrimaryPocoType)"/>).
+    /// </summary>
+    /// <param name="typeSystem">The Poco type system of the App.</param>
+    /// <param name="frontiers">The named frontiers of the App.</param>
+    public CrisFrontierCompiler( IPocoTypeSystem typeSystem, CrisFrontiers frontiers )
+        : this( typeSystem, frontiers, p => CrisType.IsCrisType( p ) && CrisType.GetExposure( p ) == CrisExposure.Private )
+    {
+    }
+
+    CrisFrontierCompiler( IPocoTypeSystem typeSystem, CrisFrontiers frontiers, Func<IPrimaryPocoType, bool> isPrivate )
+    {
+        Throw.CheckNotNullArgument( typeSystem );
+        Throw.CheckNotNullArgument( frontiers );
         _typeSystem = typeSystem;
-        _registry = registry;
+        _isPrivate = isPrivate;
         _frontiers = frontiers;
         _named = new Dictionary<string, IPocoTypeSet?>( StringComparer.OrdinalIgnoreCase );
     }
@@ -82,20 +101,38 @@ public sealed class CrisFrontierCompiler
     /// <param name="monitor">The monitor that receives the errors.</param>
     /// <param name="frontier">The frontier.</param>
     /// <returns>The type set, null on error.</returns>
-    public IPocoTypeSet? TryCompile( IActivityMonitor monitor, CrisFrontier frontier )
+    public IPocoTypeSet? TryCompile( IActivityMonitor monitor, CrisFrontier frontier ) => TryCompile( monitor, frontier, null );
+
+    /// <summary>
+    /// Gets the type set of a frontier and says which entry each problem is about: the configurator's plugin reports
+    /// them on their entries.
+    /// </summary>
+    /// <param name="monitor">The monitor that receives the errors that are not about one entry.</param>
+    /// <param name="frontier">The frontier.</param>
+    /// <param name="entryProblem">
+    /// Receives the problems of the entries (the entry, its level and the message) instead of the monitor, and then every
+    /// entry is checked (an unknown name doesn't stop the check of the others). Null to log them on the monitor.
+    /// </param>
+    /// <returns>The type set, null on error.</returns>
+    public IPocoTypeSet? TryCompile( IActivityMonitor monitor, CrisFrontier frontier, Action<CrisFrontierEntry, LogLevel, string>? entryProblem )
     {
         Throw.CheckNotNullArgument( monitor );
         Throw.CheckNotNullArgument( frontier );
-        if( frontier.Name is string name ) return TryCompile( monitor, name );
-        if( !_frontiers.CheckNames( monitor, frontier ) ) return null;
-        var include = Resolve( monitor, frontier, frontier.Types );
-        var exclude = Resolve( monitor, frontier, frontier.ExcludedTypes );
-        if( include == null || exclude == null ) return null;
+        var report = entryProblem ?? (( e, level, message ) => monitor.Log( level, message ));
+        bool namesOk = _frontiers.CheckNames( monitor, frontier, ( e, message ) => report( e, LogLevel.Error, message ) );
+        if( !namesOk && entryProblem == null ) return null;
+        if( namesOk && frontier.Name is string name ) return TryCompile( monitor, name );
+        var include = Resolve( monitor, frontier, frontier.Types, report );
+        var exclude = Resolve( monitor, frontier, frontier.ExcludedTypes, report );
+        if( !namesOk || include == null || exclude == null ) return null;
         return _typeSystem.SetManager.EmptyExchangeable.IncludeAndExclude( include, exclude );
     }
 
     // The types of entries, null on error.
-    List<IPocoType>? Resolve( IActivityMonitor monitor, CrisFrontier frontier, IReadOnlyList<CrisFrontierEntry> entries )
+    List<IPocoType>? Resolve( IActivityMonitor monitor,
+                              CrisFrontier frontier,
+                              IReadOnlyList<CrisFrontierEntry> entries,
+                              Action<CrisFrontierEntry, LogLevel, string> entryProblem )
     {
         var result = new List<IPocoType>();
         bool success = true;
@@ -104,6 +141,12 @@ public sealed class CrisFrontierCompiler
             switch( e.Kind )
             {
                 case CrisFrontierEntryKind.Name:
+                    // An unknown name has been reported by CheckNames.
+                    if( !CrisFrontiers.IsReservedName( e.Text ) && !_frontiers.Named.ContainsKey( e.Text ) )
+                    {
+                        success = false;
+                        break;
+                    }
                     var set = TryCompile( monitor, e.Text );
                     if( set == null ) success = false;
                     else result.AddRange( set.NonNullableTypes );
@@ -112,17 +155,17 @@ public sealed class CrisFrontierCompiler
                     var t = FindType( e.TypeName!, e.AssemblyName! );
                     if( t == null )
                     {
-                        monitor.Error( $"'{frontier.Path}': '{e.Text}' is not a Poco type of the App." );
+                        entryProblem( e, LogLevel.Error, $"'{frontier.Path}': '{e.Text}' is not a Poco type of the App." );
                         success = false;
                     }
                     else if( !_typeSystem.SetManager.AllExchangeable.Contains( t ) )
                     {
-                        monitor.Error( $"'{frontier.Path}': '{e.Text}' is not exchangeable (it is [NotExchangeable] or [NotSerializable], or one of its fields is)." );
+                        entryProblem( e, LogLevel.Error, $"'{frontier.Path}': '{e.Text}' is not exchangeable (it is [NotExchangeable] or [NotSerializable], or one of its fields is)." );
                         success = false;
                     }
                     else if( IsPrivate( t ) )
                     {
-                        monitor.Error( $"'{frontier.Path}': '{e.Text}' is [Private]: it never travels." );
+                        entryProblem( e, LogLevel.Error, $"'{frontier.Path}': '{e.Text}' is [Private]: it never travels." );
                         success = false;
                     }
                     else result.Add( t );
@@ -132,13 +175,34 @@ public sealed class CrisFrontierCompiler
                     result.AddRange( Glob( e.AssemblyName! ) );
                     if( result.Count == count )
                     {
-                        monitor.Warn( $"'{frontier.Path}': '{e.Text}' matches no exchangeable Poco type of the App." );
+                        entryProblem( e, LogLevel.Warn, $"'{frontier.Path}': '{e.Text}' matches no exchangeable Poco type of the App." );
                     }
                     break;
             }
         }
         return success ? result : null;
     }
+
+    /// <summary>
+    /// Finds the Poco type that an entry of kind <see cref="CrisFrontierEntryKind.Type"/> names (a secondary interface of
+    /// a family is its own type).
+    /// </summary>
+    /// <param name="entry">The entry.</param>
+    /// <returns>The Poco type, null when the App has none of this name.</returns>
+    public IPocoType? FindType( CrisFrontierEntry entry )
+    {
+        Throw.CheckArgument( entry.Kind == CrisFrontierEntryKind.Type );
+        return FindType( entry.TypeName!, entry.AssemblyName! );
+    }
+
+    /// <summary>
+    /// Gets the exchangeable Poco types that the glob of an assembly (<c>"*, Assembly"</c>) brings: the exchangeable Poco
+    /// families (one of their interfaces is in the assembly), named records and enums of the assembly, but the private
+    /// commands and events.
+    /// </summary>
+    /// <param name="assembly">The name of the assembly.</param>
+    /// <returns>The types.</returns>
+    public IEnumerable<IPocoType> GetGlobTypes( string assembly ) => Glob( assembly );
 
     // The exchangeable Poco families (one of their interfaces is in the assembly), named records and enums of an assembly,
     // but the private commands and events.
@@ -160,9 +224,7 @@ public sealed class CrisFrontierCompiler
     bool IsPrivate( IPocoType t )
     {
         var primary = t switch { IPrimaryPocoType p => p, ISecondaryPocoType s => s.PrimaryPocoType, _ => null };
-        return primary != null
-               && _registry.Find( primary.NonNullable ) is CrisType c
-               && CrisDirectoryCode.GetExposure( c ) == CrisExposure.Private;
+        return primary != null && _isPrivate( primary.NonNullable );
     }
 
     // A Poco type by its full name (the '+' of a nested type can be written '.') and its assembly. A secondary interface

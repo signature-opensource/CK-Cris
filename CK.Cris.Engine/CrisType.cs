@@ -112,6 +112,30 @@ public sealed partial class CrisType
     public CrisExposure Exposure => CrisDirectoryCode.GetExposure( this );
 
     /// <summary>
+    /// Gets the exposure of a command or an event family (see <see cref="Exposure"/>), outside an engine run (the
+    /// configurator's plugins read it on the Poco type system of an App).
+    /// </summary>
+    /// <param name="family">The primary Poco type of the command or the event.</param>
+    /// <returns>Its exposure.</returns>
+    public static CrisExposure GetExposure( IPrimaryPocoType family ) => CrisDirectoryCode.GetExposure( family );
+
+    /// <summary>
+    /// Gets whether a Poco family is a command (an <see cref="IAbstractCommand"/>) or an event (an <see cref="IEvent"/>),
+    /// outside an engine run.
+    /// </summary>
+    /// <param name="family">The primary Poco type.</param>
+    /// <returns>True for a command or an event.</returns>
+    public static bool IsCrisType( IPrimaryPocoType family ) => typeof( IAbstractCommand ).IsAssignableFrom( family.Type )
+                                                                || typeof( IEvent ).IsAssignableFrom( family.Type );
+
+    /// <summary>
+    /// Gets whether a Poco family is a command (an <see cref="IAbstractCommand"/>), outside an engine run.
+    /// </summary>
+    /// <param name="family">The primary Poco type.</param>
+    /// <returns>True for a command.</returns>
+    public static bool IsCommand( IPrimaryPocoType family ) => typeof( IAbstractCommand ).IsAssignableFrom( family.Type );
+
+    /// <summary>
     /// Gets a unique, zero-based index that identifies this Cris object among all
     /// the <see cref="ICrisDirectoryServiceEngine.CrisTypes"/>.
     /// </summary>

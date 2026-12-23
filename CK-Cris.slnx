@@ -9,6 +9,7 @@
   <Folder Name="/Tests/">
     <Project Path="Tests/CK.Cris.Authentication.Tests/CK.Cris.Authentication.Tests.csproj" />
     <Project Path="Tests/CK.Cris.BackgroundExecutor.Tests/CK.Cris.BackgroundExecutor.Tests.csproj" />
+    <Project Path="Tests/CK.Cris.CKonf.Tests/CK.Cris.CKonf.Tests.csproj" />
     <Project Path="Tests/CK.Cris.Executor.Tests/CK.Cris.Executor.Tests.csproj" />
     <Project Path="Tests/CK.Cris.Tests/CK.Cris.Tests.csproj" />
   </Folder>
@@ -17,6 +18,7 @@
   <Project Path="CK.Cris.Authentication.Weak/CK.Cris.Authentication.Weak.csproj" />
   <Project Path="CK.Cris.Authentication/CK.Cris.Authentication.csproj" />
   <Project Path="CK.Cris.BackgroundExecutor/CK.Cris.BackgroundExecutor.csproj" />
+  <Project Path="CK.Cris.CKonf/CK.Cris.CKonf.csproj" />
   <Project Path="CK.Cris.DelayedCommand/CK.Cris.DelayedCommand.csproj" />
   <Project Path="CK.Cris.DynamicConfiguration.Engine/CK.Cris.DynamicConfiguration.Engine.csproj" />
   <Project Path="CK.Cris.DynamicConfiguration/CK.Cris.DynamicConfiguration.csproj" />

@@ -40,15 +40,27 @@ public sealed class CrisAppBuilderContributor : IAppBuilderContributor
         bool success = true;
         foreach( var a in context.Apps )
         {
-            // The "Cris" singleton of the App, read on its section.
-            var section = a.Configuration.TryGetSection( CrisSectionName );
-            var collector = new UserMessageCollector( new CurrentCultureInfo( new TranslationService(), NormalizedCultureInfo.CodeDefault ) );
-            bool read = ConfigurationModelReader.TryRead<CrisConfiguration>( section, $"{a.Configuration.Path}:{CrisSectionName}", collector, out var cris );
-            collector.DumpLogs( monitor );
-            var frontiers = read ? CrisFrontiers.TryRead( monitor, $"{a.Configuration.Path}:{FrontiersPath}", cris?.Frontiers ) : null;
+            var frontiers = ReadFrontiers( monitor, a.Configuration );
             if( frontiers == null ) success = false;
             else _frontiers[a] = frontiers;
         }
         return success;
+    }
+
+    /// <summary>
+    /// Reads the named frontiers of an App: the <c>"Frontiers"</c> of its "Cris" singleton, read on its section.
+    /// </summary>
+    /// <param name="monitor">The monitor that receives the errors.</param>
+    /// <param name="appConfiguration">The configuration of the App.</param>
+    /// <returns>The named frontiers (empty when there is none), null on error.</returns>
+    public static CrisFrontiers? ReadFrontiers( IActivityMonitor monitor, ImmutableConfigurationSection appConfiguration )
+    {
+        Throw.CheckNotNullArgument( monitor );
+        Throw.CheckNotNullArgument( appConfiguration );
+        var section = appConfiguration.TryGetSection( CrisSectionName );
+        var collector = new UserMessageCollector( new CurrentCultureInfo( new TranslationService(), NormalizedCultureInfo.CodeDefault ) );
+        bool read = ConfigurationModelReader.TryRead<CrisConfiguration>( section, $"{appConfiguration.Path}:{CrisSectionName}", collector, out var cris );
+        collector.DumpLogs( monitor );
+        return read ? CrisFrontiers.TryRead( monitor, $"{appConfiguration.Path}:{FrontiersPath}", cris?.Frontiers ) : null;
     }
 }

@@ -114,16 +114,29 @@ public sealed class CrisFrontiers
     /// <param name="monitor">The monitor that receives the errors.</param>
     /// <param name="frontier">The frontier.</param>
     /// <returns>True when every name is known, false otherwise.</returns>
-    public bool CheckNames( IActivityMonitor monitor, CrisFrontier frontier )
+    public bool CheckNames( IActivityMonitor monitor, CrisFrontier frontier ) => CheckNames( monitor, frontier, null );
+
+    /// <summary>
+    /// Checks the names that a frontier references and says which entry each error is about (the configurator's plugin
+    /// reports them on their entries).
+    /// </summary>
+    /// <param name="monitor">The monitor that receives the errors when <paramref name="entryError"/> is null.</param>
+    /// <param name="frontier">The frontier.</param>
+    /// <param name="entryError">Receives the entries that are unknown names and the message, instead of the monitor.</param>
+    /// <returns>True when every name is known, false otherwise.</returns>
+    public bool CheckNames( IActivityMonitor monitor, CrisFrontier frontier, Action<CrisFrontierEntry, string>? entryError )
     {
         Throw.CheckNotNullArgument( monitor );
         Throw.CheckNotNullArgument( frontier );
         bool success = true;
-        foreach( var name in frontier.ReferencedNames )
+        foreach( var e in frontier.Types.Concat( frontier.ExcludedTypes ).Where( e => e.Kind == CrisFrontierEntryKind.Name ) )
         {
+            var name = e.Text;
             if( IsReservedName( name ) || _named.ContainsKey( name ) ) continue;
             var known = _named.Count > 0 ? $"\"Cris:Frontiers\": {_named.Keys.Order( StringComparer.OrdinalIgnoreCase ).Select( n => $"\"{n}\"" ).Concatenate()}" : "\"Cris:Frontiers\" has none";
-            monitor.Error( $"'{frontier.Path}' references the unknown frontier '{name}'. The names are \"{AllExchangeableName}\", \"{NoneName}\" and the named frontiers of the App ({known}); a type is written with its assembly (\"Namespace.IMyCommand, Assembly\")." );
+            var message = $"'{frontier.Path}' references the unknown frontier '{name}'. The names are \"{AllExchangeableName}\", \"{NoneName}\" and the named frontiers of the App ({known}); a type is written with its assembly (\"Namespace.IMyCommand, Assembly\").";
+            if( entryError != null ) entryError( e, message );
+            else monitor.Error( message );
             success = false;
         }
         return success;
