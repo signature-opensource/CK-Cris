@@ -23,4 +23,6 @@ The named frontiers are the `"Cris:Frontiers"` of the App's configuration, the t
 (`ICKonfApp.GetPocoTypeSystem`): both are read once per App. When they can't be read, the entries are reported unknown
 with a warning on the frontier.
 
-The analyzers of downstream packages complete the report when the frontier is the one of a client or a channel.
+The analyzers of downstream packages complete the report when the frontier is the one of a client or a channel. They
+share the named frontiers and the compiler of the App: `CrisFrontierContext.Get( monitor, app )` (its `Error` says why
+they are not available).

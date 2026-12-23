@@ -50,7 +50,7 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
         for( int i = 0; i < frontier.ExcludedTypes.Count; i++ ) paths.Add( frontier.ExcludedTypes[i], excludedPaths[i] );
 
         // The context of the App: its named frontiers and the compiler on its Poco type system.
-        var context = section.App.GetOrAdd( monitor, static ( m, app ) => new FrontierContext( m, app ) );
+        var context = CrisFrontierContext.Get( monitor, section.App );
         if( context.Error != null )
         {
             report.AddProblem( section.Path, LogLevel.Warn, context.Error );
@@ -146,35 +146,5 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
                 int count = compiler.GetGlobTypes( e.AssemblyName! ).Count();
                 return ($"{count} exchangeable type{(count > 1 ? "s" : "")}.", true);
         }
-    }
-
-    // The frontiers of an App: its named frontiers ("Cris:Frontiers") and the compiler on its Poco type system.
-    sealed class FrontierContext
-    {
-        public FrontierContext( IActivityMonitor monitor, ICKonfApp app )
-        {
-            using( monitor.CollectEntries( out var errors ) )
-            {
-                Frontiers = CrisAppBuilderContributor.ReadFrontiers( monitor, app.Configuration );
-                if( Frontiers == null )
-                {
-                    Error = $"The named frontiers of the App ('{app.Configuration.Path}:{CrisAppBuilderContributor.FrontiersPath}') are invalid: the entries are not checked.";
-                    return;
-                }
-            }
-            var typeSystem = app.GetPocoTypeSystem( monitor );
-            if( typeSystem == null )
-            {
-                Error = "The Poco type system of the App can't be built: the entries are not checked.";
-                return;
-            }
-            Compiler = new CrisFrontierCompiler( typeSystem, Frontiers );
-        }
-
-        public CrisFrontiers? Frontiers { get; }
-
-        public CrisFrontierCompiler? Compiler { get; }
-
-        public string? Error { get; }
     }
 }
