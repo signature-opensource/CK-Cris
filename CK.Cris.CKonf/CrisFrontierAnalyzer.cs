@@ -83,7 +83,20 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
                 else report.AddProblem( path, problem.Level, problem.Message );
             }
         }
-        if( set == null ) return;
+        if( set != null ) AddCommandsPreview( report, set );
+    }
+
+    /// <summary>
+    /// Adds the preview "Commands" (<see cref="CommandsPreview"/>): the commands of a type set, by assembly, each with its
+    /// full name, its assembly and its exposure. A downstream analyzer that knows the actual set (the frontier of a client
+    /// sends its public commands only) removes the preview (<see cref="CKonfReport.RemovePreviews"/>) and adds it again.
+    /// </summary>
+    /// <param name="report">The report.</param>
+    /// <param name="set">The type set.</param>
+    public static void AddCommandsPreview( CKonfReport report, IPocoTypeSet set )
+    {
+        Throw.CheckNotNullArgument( report );
+        Throw.CheckNotNullArgument( set );
         foreach( var c in set.NonNullableTypes.OfType<IPrimaryPocoType>()
                                               .Where( CrisType.IsCommand )
                                               .OrderBy( c => c.Type.Assembly.GetName().Name, StringComparer.Ordinal )

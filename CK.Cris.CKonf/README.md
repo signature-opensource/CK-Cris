@@ -17,7 +17,8 @@ with the code of [CK.Cris.Engine](../CK.Cris.Engine/README.md) at the version of
   it references;
 - **the preview "Commands"** (`CrisFrontierAnalyzer.CommandsPreview`): the commands of the compiled frontier (its
   closure, minus its exclusions and the types that require them), by assembly, each with its full name, its assembly
-  and its exposure.
+  and its exposure. A downstream analyzer that knows the actual set replaces it: `CKonfReport.RemovePreviews`, then
+  `CrisFrontierAnalyzer.AddCommandsPreview( report, set )` (the frontier of a client sends its public commands only).
 
 The named frontiers are the `"Cris:Frontiers"` of the App's configuration, the types are the App's Poco type system
 (`ICKonfApp.GetPocoTypeSystem`): both are read once per App. When they can't be read, the entries are reported unknown
