@@ -125,7 +125,7 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
             if( string.IsNullOrWhiteSpace( c.Value ) )
             {
                 report.AddEntry( c.Path, "Invalid", state: CKonfEntryState.Refused );
-                report.AddProblem( c.Path, LogLevel.Error, $"'{c.Path}' is empty: a frontier entry is a name, a type (\"Namespace.IMyCommand, Assembly\") or the glob of an assembly (\"*, Assembly\").", CKonfReport.RemoveEntryFix );
+                report.AddProblem( c.Path, LogLevel.Error, $"The entry is empty: a frontier entry is a name, a type (\"Namespace.IMyCommand, Assembly\") or the glob of an assembly (\"*, Assembly\").", CKonfReport.RemoveEntryFix );
                 valid = false;
             }
             else if( CrisFrontier.TryParseEntry( c.Value, out var error ) == null )

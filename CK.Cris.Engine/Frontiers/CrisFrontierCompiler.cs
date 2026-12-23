@@ -110,16 +110,19 @@ public sealed class CrisFrontierCompiler
     /// <param name="monitor">The monitor that receives the errors that are not about one entry.</param>
     /// <param name="frontier">The frontier.</param>
     /// <param name="entryProblem">
-    /// Receives the problems of the entries (the entry, its level and the message) instead of the monitor, and then every
-    /// entry is checked (an unknown name doesn't stop the check of the others). Null to log them on the monitor.
+    /// Receives the problems of the entries (the entry, its level and the message, about the entry: it doesn't repeat the
+    /// path of the frontier) instead of the monitor, and then every entry is checked (an unknown name doesn't stop the
+    /// check of the others). Null to log them on the monitor (prefixed by the path of the frontier).
     /// </param>
     /// <returns>The type set, null on error.</returns>
     public IPocoTypeSet? TryCompile( IActivityMonitor monitor, CrisFrontier frontier, Action<CrisFrontierEntry, LogLevel, string>? entryProblem )
     {
         Throw.CheckNotNullArgument( monitor );
         Throw.CheckNotNullArgument( frontier );
-        var report = entryProblem ?? (( e, level, message ) => monitor.Log( level, message ));
-        bool namesOk = _frontiers.CheckNames( monitor, frontier, ( e, message ) => report( e, LogLevel.Error, message ) );
+        var report = entryProblem ?? (( e, level, message ) => monitor.Log( level, $"'{frontier.Path}': {message}" ));
+        bool namesOk = entryProblem == null
+                        ? _frontiers.CheckNames( monitor, frontier )
+                        : _frontiers.CheckNames( monitor, frontier, ( e, message ) => entryProblem( e, LogLevel.Error, message ) );
         if( !namesOk && entryProblem == null ) return null;
         if( namesOk && frontier.Name is string name ) return TryCompile( monitor, name );
         var include = Resolve( monitor, frontier, frontier.Types, report );
@@ -155,17 +158,17 @@ public sealed class CrisFrontierCompiler
                     var t = FindType( e.TypeName!, e.AssemblyName! );
                     if( t == null )
                     {
-                        entryProblem( e, LogLevel.Error, $"'{frontier.Path}': '{e.Text}' is not a Poco type of the App." );
+                        entryProblem( e, LogLevel.Error, $"'{e.Text}' is not a Poco type of the App." );
                         success = false;
                     }
                     else if( !_typeSystem.SetManager.AllExchangeable.Contains( t ) )
                     {
-                        entryProblem( e, LogLevel.Error, $"'{frontier.Path}': '{e.Text}' is not exchangeable (it is [NotExchangeable] or [NotSerializable], or one of its fields is)." );
+                        entryProblem( e, LogLevel.Error, $"'{e.Text}' is not exchangeable (it is [NotExchangeable] or [NotSerializable], or one of its fields is)." );
                         success = false;
                     }
                     else if( IsPrivate( t ) )
                     {
-                        entryProblem( e, LogLevel.Error, $"'{frontier.Path}': '{e.Text}' is [Private]: it never travels." );
+                        entryProblem( e, LogLevel.Error, $"'{e.Text}' is [Private]: it never travels." );
                         success = false;
                     }
                     else result.Add( t );
@@ -175,7 +178,7 @@ public sealed class CrisFrontierCompiler
                     result.AddRange( Glob( e.AssemblyName! ) );
                     if( result.Count == count )
                     {
-                        entryProblem( e, LogLevel.Warn, $"'{frontier.Path}': '{e.Text}' matches no exchangeable Poco type of the App." );
+                        entryProblem( e, LogLevel.Warn, $"'{e.Text}' matches no exchangeable Poco type of the App." );
                     }
                     break;
             }

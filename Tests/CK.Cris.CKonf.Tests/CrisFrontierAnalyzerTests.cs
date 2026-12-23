@@ -137,8 +137,11 @@ public class CrisFrontierAnalyzerTests
             ("Apps:$App:F:Types:1", LogLevel.Error, CKonfReport.RemoveEntryFix),
             ("Apps:$App:F:Types:2", LogLevel.Error, null),
             ("Apps:$App:F:Types:3", LogLevel.Warn, null) ], ignoreOrder: true );
-        report.Problems.Single( p => p.Path.EndsWith( ":0" ) ).Message.ShouldContain( "references the unknown frontier 'Nope'" );
+        report.Problems.Single( p => p.Path.EndsWith( ":0" ) ).Message.ShouldStartWith( "'Nope' is an unknown frontier." );
+        report.Problems.Single( p => p.Path.EndsWith( ":1" ) ).Message.ShouldBe( "'Some.IUnknown, Nowhere' is not a Poco type of the App." );
         report.Problems.Single( p => p.Path.EndsWith( ":2" ) ).Message.ShouldContain( "is [Private]: it never travels." );
+        // A problem is on its entry: its message doesn't repeat the path of the frontier.
+        report.Problems.ShouldAllBe( p => !p.Message.Contains( "Apps:$App:F" ) );
     }
 
     [Test]
