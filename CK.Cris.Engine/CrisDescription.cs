@@ -18,8 +18,9 @@ namespace CK.Setup.Cris;
 /// carries sensitive data, its ambient values,
 /// its handler (its owner class and its method; null when the App doesn't handle it), its incoming and handling
 /// validators, its ambient service configurators and restorers, its post handlers. An event: its name, its kind, its
-/// exposure, whether it carries sensitive data, its handlers. A handler is its owner class and its method name, never a
-/// file or a line of the build machine. Ordered by name.
+/// exposure, whether it carries sensitive data, its handlers. A handler is its owner class with its assembly, its method
+/// name and the type of its command, event or part parameter (it identifies an overload), never a file or a line: a tool
+/// reads them from the attribute of the method. Ordered by name.
 /// </para>
 /// </summary>
 public sealed class CrisDescription
@@ -62,9 +63,7 @@ public sealed class CrisDescription
         if( IsCommand( t ) )
         {
             o["AmbientValues"] = Strings( t.AmbientValueFields.Select( f => f.Name ) );
-            o["Handler"] = t.CommandHandler != null
-                            ? new JsonObject { ["Type"] = t.CommandHandler.Owner.ClassType.ToCSharpName(), ["Method"] = t.CommandHandler.Method.Name }
-                            : null;
+            o["Handler"] = t.CommandHandler != null ? Handler( t.CommandHandler ) : null;
             o["IncomingValidators"] = Handlers( t.IncomingValidators );
             o["HandlingValidators"] = Handlers( t.HandlingValidators );
             o["Configurators"] = Handlers( t.AmbientServicesConfigurators );
@@ -77,12 +76,31 @@ public sealed class CrisDescription
         }
         return o;
 
-        static JsonArray Handlers( IEnumerable<HandlerBase> handlers ) => Strings( handlers.Select( Name ) );
+        static JsonArray Handlers( IEnumerable<HandlerBase> handlers ) => new JsonArray( handlers.Select( h => (JsonNode?)Handler( h ) ).ToArray() );
 
         static JsonArray Strings( IEnumerable<string> values ) => new JsonArray( values.Select( v => (JsonNode?)JsonValue.Create( v ) ).ToArray() );
     }
 
-    static string Name( HandlerBase h ) => $"{h.Owner.ClassType.ToCSharpName()}.{h.Method.Name}";
+    static JsonObject Handler( HandlerBase h )
+    {
+        var parameter = h switch
+        {
+            HandlerMethod m => m.CommandParameter,
+            HandlerMultiTargetMethod m => m.ThisPocoParameter,
+            HandlerPostMethod m => m.CmdOrPartParameter,
+            HandlerLocalEventMethod m => m.EventOrPartParameter,
+            _ => Throw.NotSupportedException<System.Reflection.ParameterInfo>( h.Kind.ToString() )
+        };
+        return new JsonObject
+        {
+            ["Type"] = h.Owner.ClassType.ToCSharpName(),
+            ["Method"] = h.Method.Name,
+            ["Assembly"] = h.Owner.ClassType.Assembly.GetName().Name,
+            ["Parameter"] = parameter.ParameterType.ToCSharpName()
+        };
+    }
+
+    static string Name( JsonNode handler ) => $"{(string?)handler["Type"]}.{(string?)handler["Method"]}";
 
     internal JsonObject ToJson()
     {
@@ -114,7 +132,7 @@ public sealed class CrisDescription
             {
                 var h = c["Handler"];
                 b.Append( "| `" ).Append( (string?)c["Name"] ).Append( "` | " ).Append( (string?)c["Exposure"] ).Append( " | " )
-                 .Append( h != null ? $"`{(string?)h["Type"]}.{(string?)h["Method"]}`" : "*not handled*" ).Append( " |" );
+                 .Append( h != null ? $"`{Name( h )}`" : "*not handled*" ).Append( " |" );
                 if( withRoute ) b.Append( ' ' ).Append( c["Route"] is JsonNode r ? $"`{(string?)r}`" : "" ).Append( " |" );
                 b.Append( nl );
             }
@@ -130,7 +148,7 @@ public sealed class CrisDescription
             b.Append( "| Event | Exposure | Handlers |" ).Append( nl ).Append( "|---|---|---|" ).Append( nl );
             foreach( var e in events )
             {
-                var handlers = e["Handlers"]!.AsArray().Select( n => $"`{(string?)n}`" ).ToList();
+                var handlers = e["Handlers"]!.AsArray().Select( n => $"`{Name( n! )}`" ).ToList();
                 b.Append( "| `" ).Append( (string?)e["Name"] ).Append( "` | " ).Append( (string?)e["Exposure"] ).Append( " | " )
                  .Append( handlers.Count == 0 ? "*none*" : string.Join( ", ", handlers ) ).Append( " |" ).Append( nl );
             }

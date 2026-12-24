@@ -66,11 +66,12 @@ The purely unified App (a multi-BinPath build) holds the real objects and the IP
 ordered by name. A command: `"Name"`, `"Kind"`, `"Exposure"`, `"Target"` (`"Party"` for a party command,
 `"EndpointOnly"` for a command that never leaves its receiving endpoint, absent for a singleton command),
 `"Result"` (a command with a result),
-`"Sensitive"`, `"AmbientValues"`, `"Handler"` (`{ "Type", "Method" }`: the owner class and the method,
-null when the App doesn't handle it), `"IncomingValidators"`, `"HandlingValidators"`, `"Configurators"`,
-`"Restorers"`, `"PostHandlers"` (each `"Type.Method"`), and `"Route"` when the App has the
-`CrisAspNetService`. An event: `"Name"`, `"Kind"`, `"Exposure"`, `"Sensitive"`, `"Handlers"`. Never a file
-or a line of the build machine. A command that the App doesn't handle is an Info of the build (the
+`"Sensitive"`, `"AmbientValues"`, `"Handler"` (null when the App doesn't handle it),
+`"IncomingValidators"`, `"HandlingValidators"`, `"Configurators"`, `"Restorers"`, `"PostHandlers"`, and
+`"Route"` when the App has the `CrisAspNetService`. An event: `"Name"`, `"Kind"`, `"Exposure"`,
+`"Sensitive"`, `"Handlers"`. Every handler is a `{ "Type", "Method", "Assembly", "Parameter" }`: the owner
+class with its assembly, the method and the type of its command, event or part parameter (it identifies an
+overload). Never a file or a line of the build machine: a tool reads them from the attribute of the method. A command that the App doesn't handle is an Info of the build (the
 description says it: a remote may handle it).
 
 `CrisDirectory` is a sealed class: a public empty constructor for the legacy collector, a private one

@@ -178,6 +178,8 @@ public partial class CrisDirectoryTests
         handled["Sensitive"]!.GetValue<bool>().ShouldBeFalse();
         handled["Handler"]!["Type"]!.GetValue<string>().ShouldBe( "CK.Cris.Tests.CrisDirectoryTests.RealObjectHandler" );
         handled["Handler"]!["Method"]!.GetValue<string>().ShouldBe( "Handle" );
+        handled["Handler"]!["Assembly"]!.GetValue<string>().ShouldBe( "CK.Cris.Tests" );
+        handled["Handler"]!["Parameter"]!.GetValue<string>().ShouldBe( "CK.Cris.Tests.CrisDirectoryTests.ITestCommand" );
         handled["IncomingValidators"]!.AsArray().ShouldBeEmpty();
         section.Content["Events"]!.AsArray().ShouldBeEmpty();
         section.Markdown.ShouldContain( "| `Test` | Public | `CK.Cris.Tests.CrisDirectoryTests.RealObjectHandler.Handle` |" );
