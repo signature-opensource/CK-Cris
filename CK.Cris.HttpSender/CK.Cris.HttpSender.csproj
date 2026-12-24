@@ -4,8 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CK.IO.Authentication" Version="3.0.2-0.configurator.1" />
-    <PackageReference Include="CK.AppIdentity" Version="4.0.2-0.configurator" />
-    <PackageReference Include="CK.Poco.Exc.Json" Version="37.0.2-0.configurator" />
+    <PackageReference Include="CK.AppIdentity" Version="4.0.2-0.configurator.1" />
+    <PackageReference Include="CK.Poco.Exc.Json" Version="37.0.2-0.configurator.1" />
     <PackageReference Include="Polly.Core" Version="8.9.0" />
   </ItemGroup>
 </Project>
