@@ -12,6 +12,7 @@ namespace CK.Cris.HttpSender;
 /// </code>
 /// Its "Retry" is its option (<see cref="CrisHttpSenderRetryOption"/>): <c>true</c> or its section enables it.
 /// </summary>
+[ConfigurationModel]
 public sealed class CrisHttpSenderConfiguration : IConfigurationModel
 {
     /// <summary>
@@ -60,6 +61,7 @@ public sealed class CrisHttpSenderRetryOption : IPartyComponentOption<CrisHttpSe
 /// The configuration of the "Retry" option of the "CrisHttpSender" feature (<see cref="CrisHttpSenderRetryOption"/>): an
 /// absent key keeps the default of the strategy.
 /// </summary>
+[ConfigurationModel]
 public sealed class CrisHttpSenderRetryConfiguration : IConfigurationModel
 {
     /// <summary>
