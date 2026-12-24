@@ -5,9 +5,9 @@
   <ItemGroup>
     <PackageReference Include="CK.AuthenticationInfo.Oidc" Version="15.0.2-0.configurator" />
     <PackageReference Include="CK.AuthenticationInfo.Passkey" Version="15.0.2-0.configurator" />
-    <PackageReference Include="CK.IO.Authentication.Basic" Version="3.0.2-0.configurator.0.ci.14" />
-    <PackageReference Include="CK.IO.Authentication.Weak" Version="3.0.2-0.configurator.0.ci.14" />
-    <PackageReference Include="CK.IO.Authentication.Passkey" Version="3.0.2-0.configurator.0.ci.14" />
+    <PackageReference Include="CK.IO.Authentication.Basic" Version="3.0.2-0.configurator.1" />
+    <PackageReference Include="CK.IO.Authentication.Weak" Version="3.0.2-0.configurator.1" />
+    <PackageReference Include="CK.IO.Authentication.Passkey" Version="3.0.2-0.configurator.1" />
     <PackageReference Include="CK.Testing.Engine" Version="37.0.2-0.configurator" />
   </ItemGroup>
   <ItemGroup>
