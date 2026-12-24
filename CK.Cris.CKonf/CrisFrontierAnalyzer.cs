@@ -15,7 +15,8 @@ namespace CK.Setup.Cris;
 ///   <item>its problems, on the path of their entry: an invalid entry, an unknown name or type (fix: "RemoveEntry"), a type
 ///   that is not exchangeable or that is [Private], a glob that matches nothing;</item>
 ///   <item>the preview "Commands": the commands of the compiled frontier (its closure, minus its exclusions and the types
-///   that require them: <see cref="CrisFrontierCompiler"/>).</item>
+///   that require them: <see cref="CrisFrontierCompiler"/>);</item>
+///   <item>the preview "All types": every Poco type of the compiled frontier.</item>
 /// </list>
 /// The analyzers of downstream packages complete the report when the frontier is the one of a client or a channel.
 /// </summary>
@@ -25,6 +26,11 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
     /// The name of the preview group of the commands of the frontier.
     /// </summary>
     public const string CommandsPreview = "Commands";
+
+    /// <summary>
+    /// The name of the preview group of all the Poco types of the frontier, the commands included.
+    /// </summary>
+    public const string TypesPreview = "All types";
 
     /// <inheritdoc />
     public void Analyze( IActivityMonitor monitor, CKonfSection section, CKonfReport report )
@@ -83,7 +89,11 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
                 else report.AddProblem( path, problem.Level, problem.Message );
             }
         }
-        if( set != null ) AddCommandsPreview( report, set );
+        if( set != null )
+        {
+            AddCommandsPreview( report, set );
+            AddTypesPreview( report, set );
+        }
     }
 
     /// <summary>
@@ -105,6 +115,31 @@ public sealed class CrisFrontierAnalyzer : ICKonfSectionAnalyzer
             report.AddPreview( CommandsPreview,
                                c.ExternalOrCSharpName,
                                $"{c.Type.ToCSharpName( withNamespace: true, typeDeclaration: false )}, {c.Type.Assembly.GetName().Name} ({CrisType.GetExposure( c )})" );
+        }
+    }
+
+    /// <summary>
+    /// Adds the preview "All types" (<see cref="TypesPreview"/>): every non nullable Poco type of a type set (the collections,
+    /// the basic types and the abstract Pocos included), by name, each with its kind ("Command", "Event" or its
+    /// <see cref="PocoTypeKind"/>). As for <see cref="AddCommandsPreview"/>, a downstream analyzer that knows the actual set
+    /// removes the preview and adds it again.
+    /// </summary>
+    /// <param name="report">The report.</param>
+    /// <param name="set">The type set.</param>
+    /// <param name="protocol">
+    /// The types that the protocol of the owner brings, whatever its frontier is: " (protocol)" follows their kind.
+    /// Null when the owner has no protocol.
+    /// </param>
+    public static void AddTypesPreview( CKonfReport report, IPocoTypeSet set, IPocoTypeSet? protocol = null )
+    {
+        Throw.CheckNotNullArgument( report );
+        Throw.CheckNotNullArgument( set );
+        foreach( var t in set.NonNullableTypes.OrderBy( t => t.CSharpName, StringComparer.Ordinal ) )
+        {
+            var kind = t is IPrimaryPocoType p && CrisType.IsCrisType( p )
+                        ? (CrisType.IsCommand( p ) ? "Command" : "Event")
+                        : t.Kind.ToString();
+            report.AddPreview( TypesPreview, t.CSharpName, protocol != null && protocol.Contains( t ) ? kind + " (protocol)" : kind );
         }
     }
 

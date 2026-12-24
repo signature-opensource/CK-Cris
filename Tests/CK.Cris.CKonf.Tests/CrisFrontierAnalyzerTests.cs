@@ -93,7 +93,7 @@ public class CrisFrontierAnalyzerTests
                                                              e => e.Kind.ShouldBe( "Glob" ),
                                                              e => e.Detail.ShouldBe( "4 exchangeable types." ),
                                                              e => e.State.ShouldBe( CKonfEntryState.Known ) );
-        report.Previews.Single( p => p.Text == $"{NS}.IAdminCommand" ).Detail.ShouldBe( $"{NS}.IAdminCommand, {Asm} (Internal)" );
+        report.Previews.Single( p => p.Group == CrisFrontierAnalyzer.CommandsPreview && p.Text == $"{NS}.IAdminCommand" ).Detail.ShouldBe( $"{NS}.IAdminCommand, {Asm} (Internal)" );
 
         // A named frontier and an exclusion.
         report = Analyze( $$"""{ "Types": [ "Shared", "{{NS}}.IGetDataCommand, {{Asm}}" ], "ExcludedTypes": [ "{{NS}}.IPingCommand, {{Asm}}" ] }""" );
@@ -106,8 +106,22 @@ public class CrisFrontierAnalyzerTests
 
         // The closure: the result of a command is in its frontier.
         report = Analyze( $$"""{ "Types": [ "{{NS}}.IGetDataCommand, {{Asm}}" ] }""" );
-        report.Previews.ShouldAllBe( p => p.Group == CrisFrontierAnalyzer.CommandsPreview );
+        report.Previews.Select( p => p.Group ).Distinct().ShouldBe( [CrisFrontierAnalyzer.CommandsPreview, CrisFrontierAnalyzer.TypesPreview] );
         Commands( report ).ShouldBe( [$"{NS}.IGetDataCommand"] );
+    }
+
+    [Test]
+    public void the_preview_of_all_the_types_has_the_closure_and_the_kinds()
+    {
+        var report = Analyze( $$"""{ "Types": [ "{{NS}}.IGetDataCommand, {{Asm}}" ] }""" );
+        var types = report.Previews.Where( p => p.Group == CrisFrontierAnalyzer.TypesPreview ).ToList();
+        types.Single( p => p.Text == $"{NS}.IGetDataCommand" ).Detail.ShouldBe( "Command" );
+        types.ShouldContain( p => p.Detail == "PrimaryPoco" );
+        types.ShouldContain( p => p.Text == "string" && p.Detail == "Basic" );
+        types.ShouldNotContain( p => p.Text == $"{NS}.IPingCommand" );
+        types.Select( p => p.Text ).ShouldBeInOrder( SortDirection.Ascending, System.StringComparer.Ordinal );
+        // No protocol: the frontier is not the one of a client.
+        types.ShouldAllBe( p => !p.Detail!.Contains( "protocol" ) );
     }
 
     [Test]
